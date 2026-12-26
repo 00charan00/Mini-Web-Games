@@ -1,6 +1,6 @@
 # Party Games: Impostor Who? & Pictionary
 
-One static site, one codebase, two pass-the-phone party games. `index.html` is a small hub that links to
+One static site, one codebase, two pass-the-phone party games for friends. `index.html` is a small hub that links to
 `impostor.html` (**Impostor Who?**, 3–20 players) and `pictionary.html` (**Pictionary**, 2–12 players). Both are plain
 HTML, CSS and JavaScript with no build step, backend or network requests, and both share the word bank in `js/words.js`.
 Pictionary has its own section at the end. Everything before that describes Impostor Who?.
