@@ -909,6 +909,8 @@
       '</div>' +
       '<div class="screen-footer">' +
         '<button class="btn btn-primary btn-xl" data-action="start-voting">Start Voting</button>' +
+        '<button class="btn btn-text" data-action="skip-vote">' +
+          (g.round >= g.settings.rounds ? 'Skip vote — see final results' : 'Skip vote — next round') + '</button>' +
       '</div>',
       function () {
         paintTimer();
@@ -1175,7 +1177,7 @@
         } else if (h.type === 'left') {
           text = '<b>' + esc(nameOf(h.playerId)) + '</b> left the game';
         } else {
-          text = 'Tie — nobody eliminated';
+          text = h.type === 'skipped' ? 'Vote skipped — nobody eliminated' : 'Tie — nobody eliminated';
         }
         return '<li><span class="tl-round">R' + h.round + '</span><span>' + text + '</span></li>';
       }).join('') + '</ol></section>';
@@ -1446,6 +1448,14 @@
         app.ui.voteStep = 'pass';
         commit();
       });
+    },
+
+    'skip-vote': function () {
+      var g = app.game;
+      if (!g || g.phase !== 'discussion') return;
+      stopTimer();
+      G.skipVote(g);
+      afterRoundTransition();
     },
 
     'vote-begin': function (el) {

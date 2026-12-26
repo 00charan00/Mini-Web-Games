@@ -957,3 +957,20 @@ p { margin: 0; }
   .cat { font-size: 0.85rem; padding: 8px; }
   .steps { font-size: 0.64rem; }
 }
+
+/* ---- anti-clipping fixes ----
+   background-clip:text only paints inside the element box, so tight line
+   heights and negative letter-spacing cut off glyph edges. Pad the box. */
+.title-grad, .count, .win-hero.crew .win-title, .verdict.innocent .verdict-text, .stat b {
+  display: inline-block;
+  padding: 0.12em 0.14em;
+  margin: -0.12em -0.14em;
+  line-height: 1.15;
+}
+.title { line-height: 1.05; }
+.headline, .verdict-text, .win-title, .word-big, .big-name { line-height: 1.2; padding-bottom: 0.05em; }
+.timer svg { overflow: visible; }
+.timer-label { line-height: 1; overflow: visible; }
+.overlay-inner { overflow: visible; max-width: 100%; }
+.count.word { padding-inline: 0.2em; }
+.pill, .chip-btn, .btn { line-height: 1.3; }

@@ -281,9 +281,8 @@
 
   function startClues(state) {
     var list = alive(state).map(function (p) { return p.id; });
-    // Rotate the starting player each round so no one always goes first.
-    var offset = list.length ? (state.startSeat + state.round - 1) % list.length : 0;
-    state.clues = { order: list.slice(offset).concat(list.slice(0, offset)), index: 0 };
+    // Fresh random speaking order every round.
+    state.clues = { order: shuffle(list), index: 0 };
     state.voting = null;
     state.elimination = null;
     state.guess = null;
@@ -339,6 +338,13 @@
   function noElimination(state) {
     if (state.phase !== 'voteResults') return state;
     state.history.push({ round: state.round, type: 'deadlock' });
+    return endRound(state);
+  }
+
+  /** Voting is optional: the group may skip it and move straight on. */
+  function skipVote(state) {
+    if (state.phase !== 'discussion') return state;
+    state.history.push({ round: state.round, type: 'skipped' });
     return endRound(state);
   }
 
@@ -446,6 +452,7 @@
     eliminate: eliminate,
     afterElimination: afterElimination,
     noElimination: noElimination,
+    skipVote: skipVote,
     submitGuess: submitGuess,
     endRound: endRound,
     removePlayer: removePlayer,
