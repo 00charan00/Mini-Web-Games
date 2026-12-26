@@ -36,6 +36,45 @@
   ];
   var MY_CAT = 'c:my words';
 
+  /* ---- word hint: blanks at the start, one random letter revealed at a time as the clock runs ---- */
+  function isLetter(ch) { return /[A-Za-z0-9\u00C0-\u024F]/.test(ch); }
+
+  function hintHtml(word, shown) {
+    var out = '', i, ch;
+    for (i = 0; i < word.length; i++) {
+      ch = word.charAt(i);
+      if (ch === ' ') out += '<span class="hw-gap"></span>';
+      else if (!isLetter(ch)) out += '<span class="hw-ch">' + esc(ch) + '</span>';
+      else out += '<span class="hw-ch">' + (shown[i] ? esc(ch.toUpperCase()) : '<i class="hw-blank"></i>') + '</span>';
+    }
+    return out;
+  }
+
+  function hintCounts(word) {
+    return word.split(/\s+/).map(function (w) { return w.split('').filter(isLetter).length; }).filter(Boolean).join(', ');
+  }
+
+  /** Plans which letters appear and returns the number of reveals (never more than about half the letters). */
+  function planHint(word) {
+    var pos = [];
+    for (var i = 0; i < word.length; i++) if (isLetter(word.charAt(i))) pos.push(i);
+    var max = pos.length >= 3 ? Math.floor(pos.length / 2) : 0;
+    app.ui.hintOrder = U.shuffle(pos).slice(0, max);
+    app.ui.hintShown = -1;
+  }
+
+  function updateHint(frac) {
+    var g = app.game, el = $('#hintWord');
+    if (!g || !el || !g.turn.word) return;
+    var order = app.ui.hintOrder || [];
+    var n = Math.min(order.length, Math.floor(U.clamp(frac, 0, 1) * (order.length + 1)));
+    if (n === app.ui.hintShown) return;
+    app.ui.hintShown = n;
+    var shown = {};
+    for (var i = 0; i < n; i++) shown[order[i]] = true;
+    el.innerHTML = hintHtml(g.turn.word, shown);
+  }
+
   function freshUi() {
     return { custom: {}, open: {}, paused: false, lastSec: -1, wordsDiff: 'easy', wordsCat: MY_CAT, wordsScrolled: 0 };
   }
@@ -459,6 +498,7 @@
       (st.allowPause ? '<button class="icon-btn" id="pauseBtn" data-action="pause" aria-label="Pause (Space)">⏸</button>' : '') +
       '<div class="timer-track" id="track"><i id="trackFill"></i></div></div>' +
       (c ? '<div class="challenge-pill">' + c.icon + ' ' + esc(c.text) + '</div>' : '') +
+      '<div class="hint-bar"><div class="hint-word" id="hintWord" aria-label="Word hint"></div><small>' + hintCounts(t.word) + ' letters</small></div>' +
       '<div class="canvas-wrap"><canvas id="board" aria-label="Drawing board"></canvas>' +
       (st.allowPause ? '<div class="pause-overlay" id="pauseOverlay" hidden>⏸ Paused<button class="btn primary big" data-action="pause">Resume</button></div>' : '') + '</div>' +
       '<div class="draw-side"><div class="toolbar" id="toolbar"><div class="toolrow">' +
@@ -630,6 +670,7 @@
   function mountDraw() {
     var g = app.game, t = g.turn, secs = g.settings.duration;
     app.ui.paused = false; app.ui.lastSec = -1;
+    planHint(t.word);
     app.board = DrawingCanvas.create($('#board'), {
       onChange: syncToolbar,
       onBlocked: function () { toast('One continuous line! Undo to start over.'); }
@@ -653,6 +694,7 @@
     var secs = app.game.settings.duration, sec = Math.ceil(ms / 1000), low = sec <= 10;
     el.textContent = U.fmtTime(sec);
     el.classList.toggle('low', low);
+    updateHint(1 - ms / (secs * 1000));
     var f = $('#trackFill'); if (f) f.style.width = (ms / (secs * 1000) * 100) + '%';
     if (sec !== app.ui.lastSec) {
       app.ui.lastSec = sec;
