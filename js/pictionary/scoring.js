@@ -3,16 +3,19 @@
   'use strict';
 
   /**
-   * Points for a correct guess. Speed bonus (optional) adds up to +50% of the base points,
-   * proportional to the time left on the clock.
+   * Points for a correct guess. Optional rules: a difficulty multiplier (easy 1x, medium 1.5x, hard 2x) and a
+   * speed bonus of up to speedBonusPct% of the base points, proportional to the time left on the clock.
    */
-  function points(settings, remainingMs) {
+  var DIFF_MULT = { easy: 1, medium: 1.5, hard: 2 };
+
+  function points(settings, remainingMs, difficulty) {
     var base = settings.points;
+    if (settings.difficultyMultiplier && DIFF_MULT[difficulty]) base = Math.round(base * DIFF_MULT[difficulty]);
     var bonus = 0;
     if (settings.speedBonus) {
       var total = settings.duration * 1000;
       var frac = total > 0 ? U.clamp(remainingMs / total, 0, 1) : 0;
-      bonus = Math.round(base * 0.5 * frac);
+      bonus = Math.round(base * (settings.speedBonusPct || 50) / 100 * frac);
     }
     return { base: base, bonus: bonus, total: base + bonus };
   }

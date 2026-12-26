@@ -6,6 +6,7 @@
   'use strict';
 
   var BG = '#ffffff';
+  var SHAPES = { line: 1, rect: 1, ellipse: 1, triangle: 1 };
 
   function create(canvas, opts) {
     opts = opts || {};
@@ -40,7 +41,21 @@
       ctx.strokeStyle = ctx.fillStyle = s.tool === 'eraser' ? BG : s.color;
     }
 
+    /** Outline shapes are defined by two corner points (a, b) of their bounding box. */
+    function drawShape(s) {
+      var w = st.w, x1 = s.a.x * w, y1 = s.a.y * w, x2 = s.b.x * w, y2 = s.b.y * w;
+      var l = Math.min(x1, x2), r = Math.max(x1, x2), t = Math.min(y1, y2), b = Math.max(y1, y2);
+      style(s);
+      ctx.beginPath();
+      if (s.shape === 'line') { ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); }
+      else if (s.shape === 'rect') { ctx.rect(l, t, r - l, b - t); }
+      else if (s.shape === 'ellipse') { ctx.ellipse((l + r) / 2, (t + b) / 2, Math.max(0.5, (r - l) / 2), Math.max(0.5, (b - t) / 2), 0, 0, Math.PI * 2); }
+      else { ctx.moveTo((l + r) / 2, t); ctx.lineTo(r, b); ctx.lineTo(l, b); ctx.closePath(); }
+      ctx.stroke();
+    }
+
     function drawStroke(s) {
+      if (s.shape) { drawShape(s); return; }
       var p = s.pts, w = st.w, n = p.length;
       style(s);
       if (n === 1) {
@@ -101,13 +116,19 @@
       if (blocked()) { if (opts.onBlocked) opts.onBlocked(); return; }
       st.pointerId = e.pointerId;
       try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* not critical */ }
-      st.cur = { tool: st.tool, color: st.color, size: st.size, pts: [toPoint(e)] };
+      var pt = toPoint(e);
+      if (SHAPES[st.tool]) {
+        st.cur = { tool: 'shape', shape: st.tool, color: st.color, size: st.size, a: pt, b: pt };
+        return;
+      }
+      st.cur = { tool: st.tool, color: st.color, size: st.size, pts: [pt] };
       drawStroke(st.cur);
     }
 
     function onMove(e) {
       if (e.pointerId !== st.pointerId || !st.cur) return;
       e.preventDefault();
+      if (st.cur.shape) { st.cur.b = toPoint(e); redraw(); return; }
       var list = (e.getCoalescedEvents && e.getCoalescedEvents()) || [];
       if (!list.length) list = [e];
       for (var i = 0; i < list.length; i++) {
@@ -127,6 +148,12 @@
     function finishStroke() {
       if (!st.cur) { st.pointerId = null; return; }
       var s = st.cur;
+      if (s.shape) {
+        // a plain tap (no drag) draws nothing
+        if (Math.abs(s.a.x - s.b.x) + Math.abs(s.a.y - s.b.y) < 0.008) { st.cur = null; st.pointerId = null; redraw(); return; }
+        st.strokes.push(s); st.redoStack = []; st.cur = null; st.pointerId = null; redraw(); notify();
+        return;
+      }
       var p = s.pts;
       if (p.length > 1) { // close the stroke up to the final point
         style(s);
@@ -159,7 +186,7 @@
 
     /* ---------- public API ---------- */
     var api = {
-      setTool: function (t) { st.tool = t === 'eraser' ? 'eraser' : 'pen'; notify(); },
+      setTool: function (t) { st.tool = (t === 'eraser' || SHAPES[t]) ? t : 'pen'; notify(); },
       setColor: function (c) { if (!st.colorLocked && U.isHex(c)) st.color = c; },
       setSize: function (n) { st.size = U.clamp(+n || 6, 1, 60); notify(); },
       lockColor: function (c) { st.color = c; st.colorLocked = true; },

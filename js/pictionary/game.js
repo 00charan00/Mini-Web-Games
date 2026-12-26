@@ -32,7 +32,12 @@
       teamCount: 2, playersPerTeam: 3, teams: teams, randomOrder: false,
       rounds: 3, duration: 60, difficulty: 'mixed', categories: [],
       points: 10, speedBonus: false, steal: false, stealPoints: 5, stealTime: 15,
-      customWords: true, mode: 'classic', challenge: false, revealSecs: 8
+      customWords: true, mode: 'classic', challenge: false, revealSecs: 8,
+      // rule details
+      speedBonusPct: 50, difficultyMultiplier: false, skipPenalty: 0, timeupPenalty: 0, winTarget: 0,
+      autoStart: true, allowSkip: true, allowPause: true, allowUndo: true, allowShapes: true, allowEraser: true,
+      stealMode: 'all', stealOnSkip: true, artistOrder: 'rotate',
+      challenges: CHALLENGES.map(function (c) { return c.id; }), challengeChance: 100, avoidRepeats: true
     };
   }
 
@@ -58,6 +63,19 @@
     s.mode = MODES.indexOf(raw.mode) >= 0 ? raw.mode : d.mode;
     s.challenge = !!raw.challenge;
     s.revealSecs = U.toInt(raw.revealSecs, d.revealSecs, 3, 20);
+    s.speedBonusPct = U.toInt(raw.speedBonusPct, d.speedBonusPct, 5, 100);
+    s.difficultyMultiplier = !!raw.difficultyMultiplier;
+    s.skipPenalty = U.toInt(raw.skipPenalty, 0, 0, 1000);
+    s.timeupPenalty = U.toInt(raw.timeupPenalty, 0, 0, 1000);
+    s.winTarget = U.toInt(raw.winTarget, 0, 0, 10000);
+    ['autoStart', 'allowSkip', 'allowPause', 'allowUndo', 'allowShapes', 'allowEraser', 'avoidRepeats', 'stealOnSkip'].forEach(function (k) {
+      s[k] = raw[k] !== false;
+    });
+    s.stealMode = raw.stealMode === 'next' ? 'next' : 'all';
+    s.artistOrder = raw.artistOrder === 'random' ? 'random' : 'rotate';
+    s.challengeChance = U.toInt(raw.challengeChance, 100, 5, 100);
+    var ids = Array.isArray(raw.challenges) ? raw.challenges.filter(function (id) { return !!challengeOf(id); }) : [];
+    s.challenges = ids.length ? ids : CHALLENGES.map(function (c) { return c.id; });
     if (Array.isArray(raw.teams)) {
       for (var i = 0; i < MAX_TEAMS && i < raw.teams.length; i++) {
         var t = raw.teams[i];
@@ -84,10 +102,11 @@
     var players = st.teams[teamIdx].players;
     var turn = {
       index: idx, round: round, teamIdx: teamIdx,
-      artist: players.length ? players[(round - 1) % players.length] : null,
+      artist: !players.length ? null
+        : s.artistOrder === 'random' ? U.pick(players) : players[(round - 1) % players.length],
       word: null, category: '', difficulty: '',
-      challenge: s.challenge ? U.pick(CHALLENGES).id : null, challengeColor: null,
-      outcome: null, timeTaken: 0, points: 0, bonus: 0, stolenBy: null, stealPoints: 0, scored: false
+      challenge: (s.challenge && Math.random() * 100 < s.challengeChance) ? U.pick(s.challenges) : null, challengeColor: null,
+      outcome: null, timeTaken: 0, points: 0, bonus: 0, penalty: 0, stolenBy: null, stealPoints: 0, scored: false
     };
     if (turn.challenge === 'onecolor') turn.challengeColor = U.pick(ONE_COLORS);
     st.turn = turn;
@@ -140,7 +159,7 @@
     if (st.settings.mode === 'allplay' && st.roundWord && st.roundWord.round === t.round) {
       w = st.roundWord.w; // every team draws the same word within a round
     } else {
-      w = global.WordSelector.pick(st.settings, custom, st.used);
+      w = global.WordSelector.pick(st.settings, custom, st.settings.avoidRepeats ? st.used : []);
       if (!w) return false;
       if (w.recycled) st.recycled = true;
       if (st.settings.mode === 'allplay') st.roundWord = { round: t.round, w: w };
@@ -171,30 +190,45 @@
     if (st.phase !== 'draw') return false;
     var t = st.turn;
     if (t.scored || ['correct', 'timeup', 'skip'].indexOf(outcome) < 0) return false;
+    if (outcome === 'skip' && !st.settings.allowSkip) return false;
     t.scored = true;
     var dur = st.settings.duration * 1000;
     var rem = outcome === 'timeup' ? 0 : U.clamp(remainingMs || 0, 0, dur);
     t.timeTaken = Math.round((dur - rem) / 100) / 10;
     t.outcome = outcome;
     if (outcome === 'correct') {
-      var p = global.Scoring.points(st.settings, rem);
+      var p = global.Scoring.points(st.settings, rem, t.difficulty);
       t.points = p.total; t.bonus = p.bonus;
       st.teams[t.teamIdx].score += p.total;
       st.teams[t.teamIdx].correct++;
       settle(st);
-    } else if (st.settings.steal && st.teams.length > 1) {
-      st.phase = 'steal';
     } else {
-      settle(st);
+      var pen = outcome === 'skip' ? st.settings.skipPenalty : st.settings.timeupPenalty;
+      if (pen) {
+        var tm = st.teams[t.teamIdx], before = tm.score;
+        tm.score = Math.max(0, tm.score - pen); // scores never go below zero
+        t.penalty = before - tm.score;
+      }
+      if (st.settings.steal && (outcome === 'timeup' || st.settings.stealOnSkip) && stealers(st).length) st.phase = 'steal';
+      else settle(st);
     }
     return true;
+  }
+
+  /** Indexes of the teams allowed to steal on the current turn. */
+  function stealers(st) {
+    var t = st.turn, n = st.teams.length, out = [];
+    if (!st.settings.steal || !t) return out;
+    if (st.settings.stealMode === 'next') return [(t.teamIdx + 1) % n].filter(function (i) { return i !== t.teamIdx; });
+    for (var i = 0; i < n; i++) if (i !== t.teamIdx) out.push(i);
+    return out;
   }
 
   /** teamIdx = the stealing team, or null/undefined when nobody stole the point. */
   function resolveSteal(st, teamIdx) {
     if (st.phase !== 'steal') return false;
     var t = st.turn;
-    if (typeof teamIdx === 'number' && teamIdx !== t.teamIdx && st.teams[teamIdx]) {
+    if (typeof teamIdx === 'number' && stealers(st).indexOf(teamIdx) >= 0) {
       t.stolenBy = teamIdx;
       t.stealPoints = st.settings.stealPoints;
       st.teams[teamIdx].score += t.stealPoints;
@@ -206,7 +240,9 @@
 
   function next(st) {
     if (st.phase !== 'result') return false;
-    if (st.turnIndex + 1 >= st.totalTurns) { st.phase = 'over'; return true; }
+    var target = st.settings.winTarget, endOfRound = (st.turnIndex + 1) % st.teams.length === 0;
+    var reached = target > 0 && endOfRound && st.teams.some(function (t) { return t.score >= target; });
+    if (st.turnIndex + 1 >= st.totalTurns || reached) { st.phase = 'over'; return true; }
     st.turnIndex++;
     newTurn(st);
     return true;
@@ -257,7 +293,7 @@
     defaultSettings: defaultSettings, sanitizeSettings: sanitizeSettings,
     create: create, rematch: rematch,
     toPass: toPass, ready: ready, startDrawing: startDrawing, finishTurn: finishTurn,
-    resolveSteal: resolveSteal, next: next,
+    resolveSteal: resolveSteal, stealers: stealers, next: next,
     serialize: serialize, isValid: isValid, restore: restore, stealOn: stealOn, challengeOf: challengeOf
   };
 })(typeof window !== 'undefined' ? window : globalThis);

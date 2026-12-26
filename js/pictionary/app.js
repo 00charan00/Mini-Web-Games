@@ -19,7 +19,8 @@
   var SIZES = [3, 6, 12, 22];
   var PRESETS = { rounds: [1, 2, 3, 5], duration: [30, 45, 60, 90] };
   var LIMITS = {
-    rounds: [1, 30], duration: [10, 600], points: [1, 1000], stealPoints: [1, 1000], stealTime: [5, 120]
+    rounds: [1, 30], duration: [10, 600], points: [1, 1000], stealPoints: [1, 1000], stealTime: [5, 120],
+    speedBonusPct: [5, 100], skipPenalty: [0, 1000], timeupPenalty: [0, 1000], winTarget: [0, 10000]
   };
   var DIFF_LABEL = { easy: 'Easy', medium: 'Medium', hard: 'Hard', mixed: 'Mixed' };
   var MODE_INFO = {
@@ -27,10 +28,32 @@
     steal: ['🏴‍☠️ Steal', 'If a team fails, the other teams get a chance to steal points.'],
     allplay: ['🌍 All Play', 'Every team draws the same word within a round.']
   };
+  var MODE_DETAIL = [
+    { id: 'classic', icon: '🎨', name: 'Classic', tag: 'The original game',
+      about: 'One player from the team in play is the artist. They see a secret word and draw it while their teammates shout guesses. The other teams just watch and stay quiet.',
+      how: ['The artist takes the device and taps “I’m Ready” to see the word.', 'They draw before the timer runs out. No talking, letters, numbers or gestures.', 'When teammates guess it, the artist taps Correct! and the team scores.', 'If time runs out (or the artist skips) nobody scores and the device passes on.'],
+      uses: 'Rounds, drawing time, difficulty, categories, points per answer, speed bonus, difficulty multiplier, skip and time-out penalties, win target, artist order.',
+      best: 'Anyone, any group size. Start here.' },
+    { id: 'steal', icon: '🏴‍☠️', name: 'Steal', tag: 'Fail, and someone else pounces',
+      about: 'Everything from Classic, plus a second chance for the other teams. When the drawing team fails, the others get a short steal timer to shout the answer and earn bonus points.',
+      how: ['A turn ends with Time’s Up (or Skip, if “steal after skip” is on).', 'A steal screen starts a countdown. The word is NOT shown on it.', 'Eligible teams shout guesses. The artist, who knows the word, judges them.', 'The artist taps the team that got it (they earn the steal points), or “Nobody got it”.'],
+      uses: 'Steal points, steal time, who can steal (every other team or only the next team), steal after skip.',
+      best: '3+ teams. It keeps everyone involved even when it isn’t their turn.' },
+    { id: 'allplay', icon: '🌍', name: 'All Play', tag: 'Same word, every team',
+      about: 'In each round every team draws the SAME secret word, one team after another. It turns the round into a head-to-head: who can get the word across fastest and best?',
+      how: ['A word is chosen at the start of each round.', 'Each team takes its turn drawing that same word.', 'Teams that already drew should try not to give anything away to the others.', 'The next round brings a new word.'],
+      uses: 'Combines with Steal and Challenge. Speed bonus makes it a race. A refresh mid-round gives the remaining teams a new word.',
+      best: 'Competitive groups. Pair it with the speed bonus.' },
+    { id: 'challenge', icon: '🔥', name: 'Challenge', tag: 'Add-on: draw with a twist',
+      about: 'An add-on that works with any mode above. Turns can come with a drawing restriction that the artist sees on the reveal screen and everyone sees on the drawing screen. It never changes scoring.',
+      how: ['Pick which challenges can appear and how often (chance per turn).', 'Non-dominant hand · one unbroken line · eyes closed · one colour only · shapes only.', 'One colour locks the palette to a random colour. One unbroken line allows a single stroke (undo to restart).'],
+      uses: 'Which challenges are enabled and the chance a turn gets one (5–100%).',
+      best: 'Silly, high-laughter groups. Great with kids and families.' }
+  ];
   var MY_CAT = 'c:my words';
 
   function freshUi() {
-    return { custom: {}, paused: false, lastSec: -1, wordsDiff: 'easy', wordsCat: MY_CAT, wordsScrolled: 0 };
+    return { custom: {}, open: {}, paused: false, lastSec: -1, wordsDiff: 'easy', wordsCat: MY_CAT, wordsScrolled: 0 };
   }
 
   var app = {
@@ -173,6 +196,11 @@
     return '<div class="chips">' + chips + '</div>' + (custom ? '<div style="margin-top:10px">' + numberInput(key, v, suffix) + '</div>' : '');
   }
 
+  /** Collapsible group; the open/closed state survives re-renders. */
+  function group(key, title, inner) {
+    return '<details class="card group" data-dkey="' + key + '"' + (app.ui.open[key] ? ' open' : '') + '><summary>' + title + '</summary><div class="stack" style="margin-top:12px">' + inner + '</div></details>';
+  }
+
   function scoreRows(teams, curIdx, gains) {
     return '<div class="score-list">' + Scoring.ranking(teams).map(function (r) {
       var t = r.team, gain = gains && gains[r.index];
@@ -192,6 +220,7 @@
     var resume = app.saved
       ? '<button class="btn pink big block" data-action="resume">▶ Resume game <small style="font-weight:700">(' +
         'Round ' + app.saved.turn.round + '/' + app.saved.settings.rounds + ')</small></button>' : '';
+    var s = app.settings, names = s.teams.slice(0, s.teamCount).map(function (t) { return t.name; }).join(' · ');
     return '<div class="corner">' +
       '<button class="icon-btn' + (Sound.enabled ? ' on' : '') + '" data-action="toggleSound" aria-pressed="' + Sound.enabled + '" aria-label="Sound effects ' + (Sound.enabled ? 'on' : 'off') + '">' + (Sound.enabled ? '🔊' : '🔇') + '</button>' +
       '<button class="icon-btn" data-action="toggleTheme" aria-label="Switch light or dark theme">' + (currentTheme() === 'dark' ? '☀️' : '🌙') + '</button></div>' +
@@ -200,9 +229,13 @@
       '<svg class="squiggle" viewBox="0 0 280 30" aria-hidden="true"><path d="M5 18c18-22 28 18 46 0s28 18 46 0 28 18 46 0 28 18 46 0 28 18 46 0" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>' +
       '<p class="tagline">Pass the phone. Draw it. Guess it!</p>' +
       '<div class="home-actions">' + resume +
-      '<button class="btn primary big block" data-action="play">🎨 Play Game</button>' +
-      '<button class="btn block" data-action="nav" data-to="howto">❓ How to Play</button>' +
-      '<button class="btn block" data-action="nav" data-to="settings">⚙️ Settings</button>' +
+      '<button class="btn primary big block" data-action="quickPlay">⚡ Quick Play</button>' +
+      '<p class="hint" style="margin-top:-6px">Starts now with ' + esc(names) + ' and your last rules.</p>' +
+      '<button class="btn big block" data-action="play">🎨 New Game / Teams</button>' +
+      '<div class="home-row">' +
+      '<button class="btn" data-action="openModes" data-from="home">🎮<small>Modes</small></button>' +
+      '<button class="btn" data-action="nav" data-to="howto">❓<small>How to play</small></button>' +
+      '<button class="btn" data-action="nav" data-to="settings">⚙️<small>Settings</small></button></div>' +
       '</div></div>';
   }
 
@@ -227,10 +260,14 @@
       h += '<div class="card team-card" ' + teamStyle(t) + '>' +
         '<label class="field">Team ' + (i + 1) + ' name<input type="text" maxlength="24" value="' + esc(t.name) + '" data-bind="teamName" data-i="' + i + '"></label>' +
         '<div class="swatches">' + sw + '<input type="color" value="' + t.color + '" data-bind="color" data-i="' + i + '" aria-label="Custom team colour"></div>' +
-        '<details class="players"><summary>👥 Player names (optional)</summary><div class="stack">' + players + '</div></details></div>';
+        '<details class="players" data-dkey="players' + i + '"' + (app.ui.open['players' + i] ? ' open' : '') + '><summary>👥 Player names (optional)</summary><div class="stack">' + players + '</div></details></div>';
     }
-    h += '<div class="footer-bar"><button class="btn" data-action="nav" data-to="home">Back</button><button class="btn primary" data-action="nav" data-to="setup">Game options →</button></div></div>';
+    h += '<div class="footer-bar"><button class="btn" data-action="nav" data-to="setup">⚙️ Rules</button><button class="btn ok big" data-action="startGame">🚀 Start</button></div></div>';
     return h;
+  }
+
+  function numField(label, key, suffix, hint) {
+    return '<label class="field">' + label + numberInput(key, app.settings[key], suffix) + (hint ? '<span class="hint" style="font-weight:600">' + hint + '</span>' : '') + '</label>';
   }
 
   function viewSetup() {
@@ -239,16 +276,19 @@
     var chk = WordSelector.check(s, app.custom);
     var h = '<div class="page">' + topbar('Game options', 'teams');
 
-    h += '<div class="card"><h3>Game mode</h3>' + chipRow('mode', [['classic', MODE_INFO.classic[0]], ['steal', MODE_INFO.steal[0]], ['allplay', MODE_INFO.allplay[0]]], s.mode) +
-      '<p class="hint" style="margin-top:8px">' + MODE_INFO[s.mode][1] + '</p>' +
-      toggleRow('challenge', '🔥 Challenge mode', s.challenge, 'Each turn adds a drawing restriction (one colour, no lifting the pencil, eyes closed…).') + '</div>';
+    var modes = ['classic', 'steal', 'allplay'].map(function (id) {
+      var d = MODE_DETAIL.filter(function (m) { return m.id === id; })[0];
+      return '<button class="mode-card' + (s.mode === id ? ' on' : '') + '" data-action="set" data-key="mode" data-v="' + id + '">' +
+        '<span class="mi">' + d.icon + '</span><span><b>' + d.name + '</b><small>' + d.tag + '</small></span></button>';
+    }).join('');
+    h += '<div class="card"><div class="row between"><h3>Game mode</h3><button class="btn sm" data-action="openModes" data-from="setup">ℹ️ Details</button></div>' +
+      '<div class="mode-list">' + modes + '</div>' +
+      toggleRow('challenge', '🔥 Challenge add-on', s.challenge, 'Random drawing restrictions.') + '</div>';
 
-    h += '<div class="card"><h3>Rounds</h3>' + presetPicker('rounds', 'rounds') +
-      '<p class="hint" style="margin-top:8px">Every team draws once per round.</p></div>';
-    h += '<div class="card"><h3>Drawing time</h3>' + presetPicker('duration', 'seconds') + '</div>';
-    h += '<div class="card"><h3>Word difficulty</h3>' + chipRow('difficulty', [['easy', '🟢 Easy'], ['medium', '🟡 Medium'], ['hard', '🔴 Hard'], ['mixed', '🎲 Mixed']], s.difficulty) + '</div>';
+    h += '<div class="card stack"><div><h3>Rounds</h3>' + presetPicker('rounds', 'rounds') + '</div>' +
+      '<div><h3>Drawing time</h3>' + presetPicker('duration', 'seconds') + '</div></div>';
 
-    var cats = '<button class="chip' + (!s.categories.length ? ' on' : '') + '" data-action="catAll">🌈 All categories</button>';
+    var cats = '<button class="chip' + (!s.categories.length ? ' on' : '') + '" data-action="catAll">🌈 All</button>';
     bankCats().forEach(function (c) {
       cats += '<button class="chip' + (s.categories.indexOf(c.id) >= 0 ? ' on' : '') + '" data-action="toggleCat" data-v="' + c.id + '">' + c.icon + ' ' + esc(c.name) + '</button>';
     });
@@ -257,53 +297,93 @@
         cats += '<button class="chip' + (s.categories.indexOf(c.id) >= 0 ? ' on' : '') + '" data-action="toggleCat" data-v="' + esc(c.id) + '">✏️ ' + esc(c.name) + '</button>';
       });
     }
-    h += '<div class="card"><h3>Word category</h3><div class="chips">' + cats + '</div>' +
+    h += '<div class="card stack"><div><h3>Difficulty</h3>' + chipRow('difficulty', [['easy', '🟢 Easy'], ['medium', '🟡 Medium'], ['hard', '🔴 Hard'], ['mixed', '🎲 Mixed']], s.difficulty) + '</div>' +
+      '<div><h3>Categories</h3><div class="chips">' + cats + '</div>' +
       '<p class="hint ' + (chk.ok ? '' : 'err') + '" style="margin-top:8px">' +
-      (chk.ok ? chk.active + ' words available (' + chk.counts.easy + ' easy · ' + chk.counts.medium + ' medium · ' + chk.counts.hard + ' hard)' +
-        (chk.skipped ? ' · ' + chk.skipped + ' too long to draw were skipped' : '') : esc(chk.message)) + '</p></div>';
+      (chk.ok ? chk.active + ' words available' + (chk.skipped ? ' (' + chk.skipped + ' too long to draw were skipped)' : '') : esc(chk.message)) + '</p></div></div>';
 
-    h += '<div class="card"><h3>Scoring</h3><label class="field">Points per correct answer' + numberInput('points', s.points, 'points') + '</label>' +
-      toggleRow('speedBonus', '⚡ Speed bonus', s.speedBonus, 'Up to +50% extra, the more time is left.') +
-      toggleRow('steal', '🏴‍☠️ Steal points', s.steal, 'When a team fails, other teams get a chance to steal.');
+    var scoring = numField('Points per correct answer', 'points', 'points') +
+      toggleRow('difficultyMultiplier', '⭐ Difficulty multiplier', s.difficultyMultiplier, 'Easy ×1, medium ×1.5, hard ×2.') +
+      toggleRow('speedBonus', '⚡ Speed bonus', s.speedBonus, 'Extra points the more time is left.') +
+      (s.speedBonus ? numField('Maximum speed bonus', 'speedBonusPct', '% of base points') : '') +
+      numField('Skip penalty', 'skipPenalty', 'points lost', '0 = none. Scores never drop below 0.') +
+      numField('Time’s-up penalty', 'timeupPenalty', 'points lost') +
+      numField('🏁 Win target (0 = play every round)', 'winTarget', 'points', 'The game ends after the round in which a team reaches it.');
+    h += group('scoring', '💯 Scoring rules', scoring);
+
+    var steal = toggleRow('steal', '🏴‍☠️ Steal points', s.steal, 'When a team fails, others get a chance to steal.');
     if (s.steal) {
-      h += '<div class="row wrap" style="gap:18px;margin-top:6px"><label class="field">Steal points' + numberInput('stealPoints', s.stealPoints, 'pts') +
-        '</label><label class="field">Steal time' + numberInput('stealTime', s.stealTime, 'sec') + '</label></div>';
+      steal += '<div class="row wrap" style="gap:18px">' + numField('Steal points', 'stealPoints', 'pts') + numField('Steal time', 'stealTime', 'sec') + '</div>' +
+        '<div><div class="t" style="font-weight:800;margin-bottom:6px">Who can steal?</div>' +
+        chipRow('stealMode', [['all', 'Every other team'], ['next', 'Only the next team']], s.stealMode) + '</div>' +
+        toggleRow('stealOnSkip', 'Allow steals after a skip', s.stealOnSkip);
     }
-    h += '</div>';
+    h += group('steal', '🏴‍☠️ Steal rules', steal);
 
-    h += '<div class="card"><h3>More</h3>' +
+    if (s.challenge) {
+      var chs = Game.CHALLENGES.map(function (c) {
+        return '<button class="chip' + (s.challenges.indexOf(c.id) >= 0 ? ' on' : '') + '" data-action="toggleChallenge" data-v="' + c.id + '">' + c.icon + ' ' + esc(c.text.replace(/\.$/, '')) + '</button>';
+      }).join('');
+      h += group('challenge', '🔥 Challenge rules', '<div><div class="t" style="font-weight:800;margin-bottom:6px">Which challenges can appear?</div><div class="chips">' + chs + '</div></div>' +
+        '<div><div class="t" style="font-weight:800;margin-bottom:6px">Chance a turn gets a challenge</div>' + chipRow('challengeChance', [[25, '25%'], [50, '50%'], [75, '75%'], [100, 'Every turn']], s.challengeChance) + '</div>');
+    }
+
+    h += group('artist', '🎨 Artist & drawing rules',
+      '<div><div class="t" style="font-weight:800;margin-bottom:6px">Who draws for a team?</div>' + chipRow('artistOrder', [['rotate', '🔄 In order'], ['random', '🎲 Random']], s.artistOrder) + '</div>' +
+      '<div><div class="t" style="font-weight:800;margin-bottom:6px">⏱️ Word reveal time</div>' + chipRow('revealSecs', [[5, '5s'], [8, '8s'], [10, '10s']], s.revealSecs) + '</div>' +
+      toggleRow('autoStart', '▶ Start drawing automatically', s.autoStart, 'When the reveal ends, the timer starts by itself.') +
+      toggleRow('allowSkip', '⏭ Allow “Skip Word”', s.allowSkip, 'Skipping ends the turn.') +
+      toggleRow('allowPause', '⏸ Allow pausing the timer', s.allowPause) +
+      toggleRow('allowUndo', '↶ Allow undo & redo', s.allowUndo) +
+      toggleRow('allowEraser', '🧽 Allow the eraser', s.allowEraser) +
+      toggleRow('allowShapes', '△ Allow shape tools', s.allowShapes));
+
+    h += group('words', '✏️ Words & sound',
+      toggleRow('avoidRepeats', '🔁 Avoid repeating words', s.avoidRepeats, 'Off lets the same word come up again.') +
       toggleRow('customWords', '✏️ Custom words', s.customWords, app.custom.length + ' saved · <a href="#" data-action="nav" data-to="words" style="color:var(--primary);font-weight:800">manage</a>') +
-      toggleRow('sound', '🔊 Sound effects', Sound.enabled, 'Off by default.') +
-      '<div style="margin-top:8px"><div class="t" style="font-weight:800">⏱️ Word reveal time</div>' + chipRow('revealSecs', [[5, '5s'], [8, '8s'], [10, '10s']], s.revealSecs) + '</div></div>';
+      toggleRow('sound', '🔊 Sound effects', Sound.enabled, 'Off by default.'));
 
-    h += '<div class="footer-bar"><button class="btn" data-action="nav" data-to="teams">Back</button><button class="btn primary"' + (chk.ok ? '' : ' disabled') + ' data-action="nav" data-to="summary">Review →</button></div></div>';
+    var rows = ruleRows(s).map(function (r) { return '<div class="row between" style="padding:6px 0;border-bottom:1px dashed var(--border)"><span class="muted">' + r[0] + '</span><b style="text-align:right">' + r[1] + '</b></div>'; }).join('');
+    h += group('summary', '📋 Rules in effect', rows);
+
+    h += '<div class="footer-bar"><button class="btn" data-action="nav" data-to="teams">Teams</button><button class="btn ok big"' + (chk.ok ? '' : ' disabled') + ' data-action="startGame">🚀 Start game</button></div></div>';
     return h;
   }
 
-  function viewSummary() {
-    pruneCategories();
-    var s = app.settings, chk = WordSelector.check(s, app.custom);
-    var teams = '';
-    for (var i = 0; i < s.teamCount; i++) {
-      var t = s.teams[i], names = t.players.filter(function (p) { return p.trim(); });
-      teams += '<div class="score-row" ' + teamStyle(t) + '><span class="nm">' + esc(t.name) + (names.length ? '<small>' + esc(names.join(', ')) + '</small>' : '') + '</span></div>';
-    }
-    var rows = [
+  function viewModes() {
+    var cards = MODE_DETAIL.map(function (m) {
+      return '<div class="card mode-detail"><div class="row"><span class="big-emoji" style="font-size:2.6rem">' + m.icon + '</span><div><h3>' + m.name + '</h3><div class="hint">' + m.tag + '</div></div></div>' +
+        '<p style="margin:10px 0">' + m.about + '</p><h4>How it works</h4><ol class="steps">' + m.how.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol>' +
+        '<h4>Customizable rules</h4><p class="hint">' + m.uses + '</p><h4>Best for</h4><p class="hint">' + m.best + '</p>' +
+        '<button class="btn primary block" style="margin-top:12px" data-action="useMode" data-v="' + m.id + '">' + (m.id === 'challenge' ? 'Turn on Challenge' : 'Use ' + m.name) + ' →</button></div>';
+    }).join('');
+    return '<div class="page">' + topbar('Game modes', app.modesBack || 'home') +
+      '<p class="hint">Pick one main mode (Classic, Steal or All Play) and optionally add Challenge. Every rule can still be tweaked in Game options.</p>' + cards +
+      '<div class="footer-bar"><button class="btn primary" data-action="nav" data-to="' + (app.modesBack || 'home') + '">Done</button></div></div>';
+  }
+
+  function ruleRows(s) {
+    var tools = [];
+    if (!s.allowEraser) tools.push('eraser'); if (!s.allowShapes) tools.push('shapes'); if (!s.allowUndo) tools.push('undo/redo');
+    return [
       ['Mode', MODE_INFO[s.mode][0] + (s.challenge ? ' + 🔥 Challenge' : '')],
-      ['Rounds', s.rounds + ' (' + s.rounds * s.teamCount + ' turns)'],
+      ['Rounds', s.rounds + ' (' + s.rounds * s.teamCount + ' turns)' + (s.winTarget ? ', ends early at ' + s.winTarget + ' pts' : '')],
       ['Drawing time', s.duration + ' seconds'],
       ['Difficulty', DIFF_LABEL[s.difficulty]],
       ['Categories', esc(categoryText())],
-      ['Points', s.points + ' per correct answer' + (s.speedBonus ? ' (+ speed bonus)' : '')],
-      ['Steal', s.steal ? s.stealPoints + ' pts, ' + s.stealTime + 's to guess' : 'Off'],
+      ['Correct answer', s.points + ' pts' + (s.difficultyMultiplier ? ' × difficulty' : '')],
+      ['Speed bonus', s.speedBonus ? 'up to +' + s.speedBonusPct + '%' : 'Off'],
+      ['Skip word', !s.allowSkip ? 'Not allowed' : (s.skipPenalty ? '−' + s.skipPenalty + ' pts' : '0 pts')],
+      ['Time runs out', s.timeupPenalty ? '−' + s.timeupPenalty + ' pts' : '0 pts'],
+      ['Steal', s.steal ? s.stealPoints + ' pts, ' + s.stealTime + 's, ' + (s.stealMode === 'next' ? 'next team only' : 'any other team') + (s.stealOnSkip ? '' : ', not after skips') : 'Off'],
+      ['Challenges', s.challenge ? s.challenges.length + ' types, ' + s.challengeChance + '% of turns' : 'Off'],
+      ['Artist', s.artistOrder === 'random' ? 'Random player' : 'Players take turns'],
+      ['Disabled tools', tools.length ? tools.join(', ') : 'None'],
+      ['Pausing', s.allowPause ? 'Allowed' : 'Not allowed'],
+      ['Repeat words', s.avoidRepeats ? 'Avoided' : 'Allowed'],
       ['Custom words', s.customWords ? 'On (' + app.custom.length + ')' : 'Off'],
       ['Team order', s.randomOrder ? 'Random' : 'As listed']
-    ].map(function (r) { return '<div class="row between" style="padding:6px 0;border-bottom:1px dashed var(--border)"><span class="muted">' + r[0] + '</span><b style="text-align:right">' + r[1] + '</b></div>'; }).join('');
-    return '<div class="page">' + topbar('Ready to play?', 'setup') +
-      '<div class="card"><h3>Teams</h3><div class="score-list">' + teams + '</div></div>' +
-      '<div class="card"><h3>Game summary</h3>' + rows + '</div>' +
-      (chk.ok ? '' : '<p class="hint err">' + esc(chk.message) + '</p>') +
-      '<div class="footer-bar"><button class="btn" data-action="nav" data-to="setup">Back</button><button class="btn ok big" data-action="startGame"' + (chk.ok ? '' : ' disabled') + '>🚀 Start game</button></div></div>';
+    ];
   }
 
   function viewHowto() {
@@ -316,13 +396,15 @@
       '<li>When they get it, tap <b>Correct!</b>. If time runs out or you give up, tap <b>Time’s Up</b> or <b>Skip Word</b>.</li>' +
       '<li>Points are added, then the device passes to the next team.</li></ol></div>' +
       '<div class="card"><h3>Artist rules</h3><ul class="rules"><li>No talking or sounds.</li><li>No letters, numbers or spelling.</li><li>No gestures or pointing to hint at the word.</li><li>Only draw!</li></ul></div>' +
-      '<div class="card"><h3>Scoring & modes</h3><ul class="rules">' +
-      '<li><b>Correct answer:</b> 10 points by default (changeable).</li>' +
+      '<div class="card"><h3>Scoring & modes</h3><p class="hint" style="margin-bottom:8px">Every rule below is adjustable in Game options. <a href="#" data-action="openModes" data-from="howto" style="color:var(--primary);font-weight:800">See full mode details</a>.</p><ul class="rules">' +
+      '<li><b>Correct answer:</b> 10 points by default (changeable, with optional difficulty multiplier).</li>' +
+      '<li><b>Penalties:</b> optionally lose points for skipping or running out of time.</li>' +
+      '<li><b>Win target:</b> optionally end the game early when a team reaches a score.</li>' +
       '<li><b>Speed bonus:</b> optional extra points for quick guesses.</li>' +
       '<li><b>Steal:</b> when a team fails, other teams get a short timer to shout the answer. The artist judges and the stealing team earns steal points.</li>' +
       '<li><b>All Play:</b> every team draws the same word in a round.</li>' +
       '<li><b>Challenge:</b> random restrictions such as one colour, eyes closed, or one unbroken line.</li></ul></div>' +
-      '<div class="card"><h3>Keyboard shortcuts</h3><ul class="rules">' +
+      '<div class="card pc-only"><h3>Keyboard shortcuts</h3><ul class="rules">' +
       '<li><kbd>Ctrl</kbd>+<kbd>Z</kbd> undo · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> redo</li>' +
       '<li><kbd>Space</kbd> pause or resume the timer while drawing</li>' +
       '<li><kbd>F</kbd> toggle fullscreen · <kbd>Esc</kbd> close dialogs</li></ul></div>' +
@@ -377,8 +459,9 @@
       '<div class="big-emoji">🎨</div><h1>' + esc(teamLabel(team.name)) + ' – Your Turn!</h1>' +
       (t.artist ? '<span class="pill">🖌️ Artist: ' + esc(t.artist) + '</span>' : '') +
       (g.settings.mode === 'allplay' ? '<span class="pill">🌍 All Play: same word for every team this round</span>' : '') +
-      (t.challenge ? '<span class="pill">🔥 Challenge turn</span>' : '') + '</div>' +
-      '<button class="btn primary big block" data-action="toPass">Continue →</button>' +
+      (t.challenge ? '<span class="pill">🔥 Challenge turn</span>' : '') +
+      '<p class="note">📱 Pass the device to the artist and make sure the other teams can’t see the screen. The word appears when you tap the button.</p></div>' +
+      '<button class="btn primary big block" data-action="ready">I’m Ready</button>' +
       '<div class="row" style="width:100%"><button class="btn grow" data-action="showScores">📊 Scores</button><button class="btn ghost grow" data-action="quit">Quit game</button></div></div>';
   }
 
@@ -404,7 +487,7 @@
       '<div class="secret-label" data-secret>Your word</div>' +
       '<div class="secret" id="secret" data-secret>' + esc(t.word) + '</div>' +
       '<div class="row wrap" style="justify-content:center"><span class="chip" data-secret>📚 ' + esc(t.category) + '</span><span class="chip" data-secret>⭐ ' + esc(DIFF_LABEL[t.difficulty]) + '</span></div>' +
-      '<div class="count-wrap"><div class="count-bar"><i id="countFill"></i></div><p class="hint" id="countText" style="margin-top:6px">Hiding in ' + g.settings.revealSecs + 's…</p></div></div>' +
+      '<div class="count-wrap"><div class="count-bar"><i id="countFill"></i></div><p class="hint" id="countText" style="margin-top:6px">Hiding in ' + g.settings.revealSecs + 's' + (g.settings.autoStart ? ', then drawing starts…' : '…') + '</p></div></div>' +
       challengeBanner(t) +
       '<button class="btn primary big block" data-action="startDraw">Start Drawing ✏️</button>' +
       '<p class="hint">Remember: no talking, no letters or numbers, no gestures.</p></div>';
@@ -415,41 +498,43 @@
     var colors = PALETTE.map(function (p) {
       return '<button class="color" style="background:' + p[0] + '" data-action="color" data-v="' + p[0] + '" aria-label="' + p[1] + '"></button>';
     }).join('');
-    var sizes = SIZES.map(function (n, i) {
-      var d = [4, 8, 14, 22][i];
-      return '<button class="tool" data-action="size" data-v="' + n + '" aria-label="Brush size ' + (i + 1) + '"><span class="dot" style="width:' + d + 'px;height:' + d + 'px"></span></button>';
-    }).join('');
+    var st = g.settings;
     var fs = (document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)
-      ? '<button class="tool" data-action="fullscreen" aria-label="Toggle fullscreen (F)" title="Fullscreen (F)">⛶</button>' : '';
+      ? '<button class="tool pc-only" data-action="fullscreen" aria-label="Toggle fullscreen (F)" title="Fullscreen (F)">⛶</button>' : '';
     return '<div class="draw" ' + teamStyle(team) + '>' +
       '<div class="draw-bar"><button class="icon-btn" data-action="quit" aria-label="Quit game">✕</button>' +
       '<div class="who"><span>' + esc(teamLabel(team.name)) + '</span><small>Round ' + t.round + '/' + g.settings.rounds + (t.artist ? ' · ' + esc(t.artist) : '') + '</small></div>' +
       '<div class="timer" id="timer" role="timer" aria-live="off">' + U.fmtTime(g.settings.duration) + '</div>' +
-      '<button class="icon-btn" id="pauseBtn" data-action="pause" aria-label="Pause (Space)">⏸</button>' +
+      (st.allowPause ? '<button class="icon-btn" id="pauseBtn" data-action="pause" aria-label="Pause (Space)">⏸</button>' : '') +
       '<div class="timer-track" id="track"><i id="trackFill"></i></div></div>' +
       (c ? '<div class="challenge-pill">' + c.icon + ' ' + esc(c.text) + '</div>' : '') +
       '<div class="canvas-wrap"><canvas id="board" aria-label="Drawing board"></canvas>' +
-      '<div class="pause-overlay" id="pauseOverlay" hidden>⏸ Paused<button class="btn primary big" data-action="pause">Resume</button></div></div>' +
-      '<div class="draw-side"><div class="toolbar" id="toolbar">' +
-      '<button class="tool" data-action="tool" data-v="pen" aria-label="Pencil" title="Pencil">✏️</button>' +
-      '<button class="tool" data-action="tool" data-v="eraser" aria-label="Eraser" title="Eraser">🧽</button><span class="sep"></span>' + sizes + '<span class="sep"></span>' +
-      colors + '<input type="color" value="#111111" data-bind="penColor" aria-label="Custom colour" title="Custom colour"><span class="sep"></span>' +
-      '<button class="tool" data-action="undo" aria-label="Undo (Ctrl+Z)" title="Undo">↶</button>' +
-      '<button class="tool" data-action="redo" aria-label="Redo (Ctrl+Shift+Z)" title="Redo">↷</button>' +
-      '<button class="tool" data-action="clear" aria-label="Clear canvas" title="Clear">🗑️</button>' + fs + '</div>' +
-      '<div class="actions"><button class="btn ok" data-action="correct">✅ Correct!</button>' +
-      '<button class="btn" data-action="skip">⏭ Skip Word</button><button class="btn danger" data-action="timeup">⏰ Time’s Up</button></div></div></div>';
+      (st.allowPause ? '<div class="pause-overlay" id="pauseOverlay" hidden>⏸ Paused<button class="btn primary big" data-action="pause">Resume</button></div>' : '') + '</div>' +
+      '<div class="draw-side"><div class="toolbar" id="toolbar"><div class="toolrow">' +
+      '<button class="tool" data-action="tool" data-v="pen" aria-label="Pencil">✏️</button>' +
+      (st.allowEraser ? '<button class="tool" data-action="tool" data-v="eraser" aria-label="Eraser">🧽</button>' : '') +
+      (st.allowShapes ? '<button class="tool" data-action="tool" data-v="line" aria-label="Line">╱</button>' +
+      '<button class="tool" data-action="tool" data-v="rect" aria-label="Rectangle">▭</button>' +
+      '<button class="tool" data-action="tool" data-v="ellipse" aria-label="Circle">◯</button>' +
+      '<button class="tool" data-action="tool" data-v="triangle" aria-label="Triangle">△</button>' : '') +
+      '<button class="tool" data-action="cycleSize" aria-label="Brush size: tap to change"><span class="dot" id="sizeDot" style="width:8px;height:8px"></span></button>' +
+      (st.allowUndo ? '<button class="tool" data-action="undo" aria-label="Undo">↶</button><button class="tool" data-action="redo" aria-label="Redo">↷</button>' : '') +
+      '<button class="tool" data-action="clear" aria-label="Clear canvas">🗑️</button>' + fs + '</div>' +
+      '<div class="toolrow colorrow">' + colors + '<input type="color" value="#111111" data-bind="penColor" aria-label="Custom colour"></div></div>' +
+      '<div class="actions" style="grid-template-columns:' + (st.allowSkip ? '2fr 1fr 1fr' : '2fr 1fr') + '"><button class="btn ok" data-action="correct">✅ Correct!</button>' +
+      (st.allowSkip ? '<button class="btn" data-action="skip">⏭ Skip Word</button>' : '') + '<button class="btn danger" data-action="timeup">⏰ Time’s Up</button></div></div></div>';
   }
 
   function viewSteal(g) {
     var t = g.turn, cur = g.teams[t.teamIdx];
+    var eligible = Game.stealers(g);
     var btns = g.teams.map(function (team, i) {
-      if (i === t.teamIdx) return '';
+      if (eligible.indexOf(i) < 0) return '';
       return '<button class="btn team-btn big block" ' + teamStyle(team) + ' data-action="stealWin" data-i="' + i + '">✅ ' + esc(team.name) + ' got it! (+' + g.settings.stealPoints + ')</button>';
     }).join('');
     return '<div class="page center"><div class="card" style="width:100%;text-align:center">' +
       '<div class="big-emoji">🏴‍☠️</div><h2>Steal chance!</h2>' +
-      '<p class="muted" style="margin:6px 0">' + esc(teamLabel(cur.name)) + ' didn’t get it. Other teams: shout your guess!</p>' +
+      '<p class="muted" style="margin:6px 0">' + esc(teamLabel(cur.name)) + ' didn’t get it. ' + (g.settings.stealMode === 'next' ? esc(g.teams[eligible[0]].name) + ' only: shout your guess!' : 'Other teams: shout your guess!') + '</p>' +
       '<div class="steal-timer" id="stealTimer" role="timer" aria-live="off">' + g.settings.stealTime + '</div></div>' +
       '<p class="hint">The artist knows the word and judges the guesses. The word is not on this screen.</p>' +
       '<div class="stack" style="width:100%">' + btns + '<button class="btn block" data-action="stealNone">Nobody got it</button></div></div>';
@@ -472,8 +557,8 @@
       '<p class="muted" style="margin-top:8px">The word was</p><div class="word">' + esc(t.word) + '</div>' +
       '<p class="hint">' + esc(t.category) + ' · ' + esc(DIFF_LABEL[t.difficulty]) + '</p>' +
       '<div class="stat-grid"><div class="stat"><b>' + (t.outcome === 'timeup' ? g.settings.duration : t.timeTaken) + 's</b><span>Time taken</span></div>' +
-      '<div class="stat"><b>+' + awarded + '</b><span>Points awarded</span></div>' +
-      '<div class="stat"><b>' + (t.bonus ? '+' + t.bonus : '–') + '</b><span>Speed bonus</span></div></div></div>' +
+      '<div class="stat"><b>' + (awarded ? '+' + awarded : '0') + '</b><span>Points awarded</span></div>' +
+      (t.penalty ? '<div class="stat"><b>−' + t.penalty + '</b><span>Penalty</span></div>' : '<div class="stat"><b>' + (t.bonus ? '+' + t.bonus : '–') + '</b><span>Speed bonus</span></div>') + '</div></div>' +
       '<div class="card"><h3>Scoreboard</h3>' + scoreRows(g.teams, t.teamIdx, gains) + '</div>' +
       '<div class="footer-bar"><button class="btn ghost" data-action="quit">Quit</button>' +
       '<button class="btn primary big" data-action="next">' + (last ? '🏆 Final results' : 'Next: ' + esc(nextTeam.name) + ' →') + '</button></div></div>';
@@ -511,8 +596,8 @@
   /* ================================================================== rendering */
 
   var VIEWS = {
-    home: viewHome, teams: viewTeams, setup: viewSetup, summary: viewSummary, howto: viewHowto,
-    settings: viewSettings, words: viewWords, scores: viewScores,
+    home: viewHome, teams: viewTeams, setup: viewSetup, howto: viewHowto,
+    settings: viewSettings, words: viewWords, scores: viewScores, modes: viewModes,
     intro: viewIntro, pass: viewPass, reveal: viewReveal, draw: viewDraw, steal: viewSteal, result: viewResult, over: viewOver
   };
   var MOUNTS = { reveal: mountReveal, draw: mountDraw, steal: mountSteal, over: mountOver, words: mountWords };
@@ -581,13 +666,14 @@
       onTick: function (ms) {
         var f = $('#countFill'), t = $('#countText');
         if (f) f.style.width = (ms / (secs * 1000) * 100) + '%';
-        if (t && ms > 0) t.textContent = 'Hiding in ' + Math.ceil(ms / 1000) + 's…';
+        if (t && ms > 0) t.textContent = 'Hiding in ' + Math.ceil(ms / 1000) + 's' + (app.game.settings.autoStart ? ', then drawing starts…' : '…');
       },
       onEnd: function () {
         wipeSecrets();
         var t = $('#countText');
-        if (t) t.textContent = 'The word is hidden. Tap Start Drawing when you’re ready.';
         Sound.play('click');
+        if (app.game && app.game.settings.autoStart) { actions.startDraw(); return; }
+        if (t) t.textContent = 'The word is hidden. Tap Start Drawing when you’re ready.';
       }
     });
     app.timer.start();
@@ -660,13 +746,19 @@
     var d = $('#wordsDiff'); if (d) d.value = app.ui.wordsDiff;
   }
 
+  /** Picking a colour switches the eraser back to the pencil but keeps a chosen shape tool. */
+  function keepShapeTool() {
+    if (app.board && app.board.state().tool === 'eraser') app.board.setTool('pen');
+  }
+
   function syncToolbar() {
     var tb = $('#toolbar');
     if (!tb || !app.board) return;
     var st = app.board.state();
     U.$$('[data-action="tool"]', tb).forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === st.tool); });
-    U.$$('[data-action="size"]', tb).forEach(function (b) { b.classList.toggle('on', +b.getAttribute('data-v') === st.size); });
-    U.$$('[data-action="color"]', tb).forEach(function (b) { b.classList.toggle('on', st.tool === 'pen' && b.getAttribute('data-v') === st.color); });
+    var dot = $('#sizeDot'), di = Math.max(0, SIZES.indexOf(st.size));
+    if (dot) { dot.style.width = dot.style.height = [4, 8, 14, 22][di] + 'px'; }
+    U.$$('[data-action="color"]', tb).forEach(function (b) { b.classList.toggle('on', st.tool !== 'eraser' && b.getAttribute('data-v') === st.color); });
     var u = $('[data-action="undo"]', tb), r = $('[data-action="redo"]', tb);
     if (u) u.disabled = !app.board.canUndo();
     if (r) r.disabled = !app.board.canRedo();
@@ -728,10 +820,23 @@
   var actions = {
     nav: function (el) {
       var to = el.getAttribute('data-to');
-      if (to === 'summary') { var c = WordSelector.check(app.settings, app.custom); if (!c.ok) { toast(c.message); return; } }
       app.screen = to; render();
     },
     play: function () { app.screen = 'teams'; render(); },
+    quickPlay: function () { actions.startGame(); },
+    openModes: function (el) { app.modesBack = el.getAttribute('data-from') || 'home'; app.screen = 'modes'; render(); },
+    useMode: function (el) {
+      var id = el.getAttribute('data-v'), st = app.settings;
+      if (id === 'challenge') st.challenge = true;
+      else { st.mode = id; if (id === 'steal') st.steal = true; if (id === 'classic') st.steal = false; }
+      saveSettings(); toast(id === 'challenge' ? 'Challenge add-on turned on' : MODE_INFO[id][0] + ' selected');
+      app.screen = 'setup'; render();
+    },
+    toggleChallenge: function (el) {
+      var id = el.getAttribute('data-v'), c = app.settings.challenges, i = c.indexOf(id);
+      if (i >= 0) { if (c.length === 1) { toast('Keep at least one challenge enabled.'); return; } c.splice(i, 1); } else c.push(id);
+      saveSettings(); render();
+    },
     resume: function () {
       if (!app.saved) return;
       app.game = app.saved; app.saved = null; app.screen = 'game'; app.ui = freshUi(); commit();
@@ -761,7 +866,7 @@
       var key = el.getAttribute('data-key'), v = el.getAttribute('data-v'), s = app.settings;
       if (v === 'custom') { app.ui.custom[key] = true; render(); return; }
       app.ui.custom[key] = false;
-      if (['teamCount', 'rounds', 'duration', 'revealSecs'].indexOf(key) >= 0) v = parseInt(v, 10);
+      if (['teamCount', 'rounds', 'duration', 'revealSecs', 'challengeChance'].indexOf(key) >= 0) v = parseInt(v, 10);
       s[key] = v;
       if (key === 'mode') { if (v === 'steal') s.steal = true; if (v === 'classic') s.steal = false; }
       saveSettings(); render();
@@ -806,7 +911,9 @@
     /* ---- turn flow ---- */
     toPass: function () { if (Game.toPass(app.game)) commit(); },
     ready: function () {
-      if (!app.game || app.game.phase !== 'pass') return;
+      if (!app.game) return;
+      if (app.game.phase === 'intro') Game.toPass(app.game);
+      if (app.game.phase !== 'pass') return;
       if (!Game.ready(app.game, app.custom)) { toast('No words match these settings. Change the difficulty or categories.'); return; }
       Sound.play('click');
       commit();
@@ -838,12 +945,16 @@
     goHome: function () { app.game = null; app.screen = 'home'; render(); },
 
     /* ---- drawing tools ---- */
-    pause: function () { setPaused(!app.ui.paused); },
+    pause: function () { if (app.game && app.game.settings.allowPause) setPaused(!app.ui.paused); },
     tool: function (el) { if (app.board) { app.board.setTool(el.getAttribute('data-v')); syncToolbar(); } },
-    size: function (el) { if (app.board) { app.board.setSize(el.getAttribute('data-v')); syncToolbar(); } },
+    cycleSize: function () {
+      if (!app.board) return;
+      var i = SIZES.indexOf(app.board.state().size);
+      app.board.setSize(SIZES[(i + 1) % SIZES.length]); syncToolbar();
+    },
     color: function (el) {
       if (!app.board) return;
-      app.board.setColor(el.getAttribute('data-v')); app.board.setTool('pen'); syncToolbar();
+      app.board.setColor(el.getAttribute('data-v')); keepShapeTool(); syncToolbar();
     },
     undo: function () { if (app.board) app.board.undo(); },
     redo: function () { if (app.board) app.board.redo(); },
@@ -942,7 +1053,7 @@
       if (!isNaN(n) && n >= lim[0] && n <= lim[1]) { s[key] = n; saveSettings(); }
       if (final) { if (isNaN(n)) n = s[key]; s[key] = U.clamp(n, lim[0], lim[1]); saveSettings(); render(); }
     } else if (b === 'penColor') {
-      if (app.board) { app.board.setColor(el.value); app.board.setTool('pen'); syncToolbar(); }
+      if (app.board) { app.board.setColor(el.value); keepShapeTool(); syncToolbar(); }
     } else if (b === 'wordCat' && final) {
       var w = $('#newCatWrap'); if (w) w.hidden = el.value !== 'new';
       app.ui.wordsCat = el.value;
@@ -950,6 +1061,12 @@
   }
   document.addEventListener('input', function (e) { if (e.target.getAttribute && e.target.getAttribute('data-bind')) handleBind(e.target, false); });
   document.addEventListener('change', function (e) { if (e.target.getAttribute && e.target.getAttribute('data-bind')) handleBind(e.target, true); });
+
+  // remember which collapsible groups are open (the toggle event doesn't bubble, so capture it)
+  document.addEventListener('toggle', function (e) {
+    var d = e.target;
+    if (d && d.getAttribute && d.getAttribute('data-dkey')) app.ui.open[d.getAttribute('data-dkey')] = d.open;
+  }, true);
 
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') {
@@ -959,9 +1076,10 @@
     if (app.modal || isTyping(e.target) || e.altKey || e.metaKey) return;
     var k = (e.key || '').toLowerCase();
     if (app.shown === 'draw' && app.board) {
-      if (e.ctrlKey && k === 'z') { e.preventDefault(); if (e.shiftKey) app.board.redo(); else app.board.undo(); return; }
-      if (e.ctrlKey && k === 'y') { e.preventDefault(); app.board.redo(); return; }
-      if (e.key === ' ') { e.preventDefault(); setPaused(!app.ui.paused); return; }
+      var cfg = app.game ? app.game.settings : {};
+      if (cfg.allowUndo !== false && e.ctrlKey && k === 'z') { e.preventDefault(); if (e.shiftKey) app.board.redo(); else app.board.undo(); return; }
+      if (cfg.allowUndo !== false && e.ctrlKey && k === 'y') { e.preventDefault(); app.board.redo(); return; }
+      if (e.key === ' ') { e.preventDefault(); if (cfg.allowPause !== false) setPaused(!app.ui.paused); return; }
     }
     if (k === 'f' && !e.ctrlKey && (document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)) {
       e.preventDefault(); toggleFullscreen();
@@ -976,7 +1094,7 @@
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden) return;
     wipeSecrets();
-    if (app.shown === 'draw') setPaused(true);
+    if (app.shown === 'draw' && app.game && app.game.settings.allowPause) setPaused(true);
   });
 
   window.addEventListener('beforeunload', function (e) {

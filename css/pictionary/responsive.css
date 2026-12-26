@@ -7,7 +7,6 @@
   .btn.big { min-height: 60px; font-size: 1.2rem; }
   .stat-grid { gap: 6px; }
   .actions .btn { font-size: .92rem; padding: 6px 4px; }
-  .tool { width: 42px; height: 42px; }
   .corner .icon-btn { width: 42px; height: 42px; }
 }
 
@@ -19,10 +18,9 @@
   .timer { font-size: 1.5rem; padding: 0 10px; }
   .canvas-wrap { grid-column: 1; grid-row: 2; }
   .draw-side { grid-column: 2; grid-row: 2; display: flex; flex-direction: column; gap: 6px; width: 200px; min-height: 0; }
-  .toolbar { flex-wrap: wrap; overflow: visible; gap: 5px; }
-  .toolbar .sep { display: none; }
-  .tool { width: 38px; height: 38px; font-size: 1.05rem; }
-  .color { width: 28px; height: 28px; }
+  .toolrow { flex-wrap: wrap; gap: 5px; }
+  .tool { flex: 0 0 38px; height: 38px; font-size: 1.05rem; }
+  .color { flex: 0 0 26px; }
   .actions { grid-template-columns: 1fr; margin-top: auto; }
   .actions .btn { min-height: 44px; }
   .pass-screen { padding: 14px; gap: 10px; }
@@ -35,8 +33,7 @@
   .page { gap: 20px; }
   .card { padding: 22px; }
   .draw { padding: 14px; gap: 12px; }
-  .tool { width: 50px; height: 50px; }
-  .color { width: 38px; height: 38px; }
+  .tool { height: 52px; }
   .actions .btn { min-height: 60px; font-size: 1.1rem; }
 }
 
