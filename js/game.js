@@ -187,6 +187,8 @@
       players: players,
       word: word,
       wordKey: wordKey(word),
+      usedKeys: [wordKey(word)],
+      skips: [], // ids of players who skipped a word during this reveal chain
       round: 1,
       startSeat: randInt(players.length),
       phase: 'reveal',
@@ -230,11 +232,12 @@
   function secretFor(state, id) {
     var p = player(state, id);
     if (!p) return null;
-    var isRandom = state.settings.category === WordBank.RANDOM_ID;
+    var cats = WordBank.parseCategories(state.settings.category);
+    var isRandom = cats.length === 0;
     if (p.role === 'impostor') {
       return {
         impostor: true,
-        category: isRandom ? 'Random Mix' : state.word.categoryName,
+        category: isRandom ? 'Random Mix' : (cats.length > 1 ? WordBank.categoryName(state.settings.category) : state.word.categoryName),
         hint: state.settings.hint ? state.word.hint : null
       };
     }
@@ -275,6 +278,36 @@
     state.reveal.index += 1;
     if (state.reveal.index >= state.reveal.order.length) startClues(state);
     return state;
+  }
+
+  /**
+   * The current player doesn't know the word: pick a new one for everybody.
+   * The skipper gets the new word first, then the players who haven't looked
+   * yet, then everyone who already saw the old word. Repeats until nobody skips.
+   * Impostors never know the word, so they can't skip (returns 'impostor').
+   * Returns the new word, 'impostor', or null if not allowed.
+   */
+  function skipWord(state, playerId, recentKeys) {
+    if (state.phase !== 'reveal' || currentRevealId(state) !== playerId) return null;
+    var p = player(state, playerId);
+    if (!p) return null;
+    if (p.role === 'impostor') return 'impostor';
+    var avoid = (recentKeys || []).concat(state.usedKeys || []);
+    var word = pickWord(state.settings.category, state.settings.difficulty, avoid);
+    // pickWord falls back to old words only when the pool is exhausted; never repeat the current one.
+    var guard = 0;
+    while (wordKey(word) === state.wordKey && guard++ < 20) {
+      word = pickWord(state.settings.category, state.settings.difficulty, avoid);
+    }
+    state.word = word;
+    state.wordKey = wordKey(word);
+    state.usedKeys = (state.usedKeys || []).concat(state.wordKey);
+    state.skips = state.skips || [];
+    if (state.skips.indexOf(playerId) < 0) state.skips.push(playerId);
+    var order = state.reveal.order;
+    state.reveal.order = order.slice(state.reveal.index).concat(order.slice(0, state.reveal.index));
+    state.reveal.index = 0;
+    return word;
   }
 
   /* -------------------------------------------------------------- clues */
@@ -446,6 +479,7 @@
     finish: finish,
     currentRevealId: currentRevealId,
     revealNext: revealNext,
+    skipWord: skipWord,
     startClues: startClues,
     currentClueId: currentClueId,
     clueDone: clueDone,

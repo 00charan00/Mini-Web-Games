@@ -591,8 +591,10 @@
     var maxImp = G.maxImpostors(n);
     var errors = G.validateSetup(app.players, s);
 
+    var chosen = WB.parseCategories(s.category);
     var cats = WB.list().map(function (c) {
-      return '<button class="cat' + (s.category === c.id ? ' selected' : '') + '" data-action="set" data-field="category" data-value="' + c.id + '" aria-pressed="' + (s.category === c.id) + '">' +
+      var on = c.id === WB.RANDOM_ID ? chosen.length === 0 : chosen.indexOf(c.id) >= 0;
+      return '<button class="cat' + (on ? ' selected' : '') + '" data-action="set" data-field="category" data-value="' + c.id + '" aria-pressed="' + on + '">' +
         '<span class="cat-icon">' + c.icon + '</span><span class="cat-name">' + esc(c.name) + '</span></button>';
     }).join('');
 
@@ -611,7 +613,7 @@
           }).join('') + '</div>' + stepper('impostors', s.impostors, 1, maxImp) + '</div>' +
         '</section>' +
         '<section class="panel">' +
-          '<div class="panel-head"><h3>Category</h3></div>' +
+          '<div class="panel-head"><h3>Category</h3><span class="hint">Pick one or more</span></div>' +
           '<div class="cat-grid">' + cats + '</div>' +
         '</section>' +
         '<section class="panel">' +
@@ -661,10 +663,19 @@
     var last = idx === total - 1;
     var hold = app.settings.revealMode === 'hold';
 
-    show('reveal:' + id,
+    var skips = g.skips || [];
+    var skipNote = '';
+    if (skips.length) {
+      skipNote = '<div class="banner warn">🔄 <b>New word!</b> ' + skips.map(function (sid) {
+        return sid === id ? '<b>You</b> skipped' : '<b>' + esc(nameOf(sid)) + '</b> skipped';
+      }).join(', ') + ' the previous word.</div>';
+    }
+
+    show('reveal:' + id + ':' + skips.length,
       gameBar(0, idx / total, 'Player ' + (idx + 1) + ' of ' + total + ' · secret roles') +
       '<div class="screen-body center">' +
         '<div class="center-stack">' +
+          skipNote +
           '<p class="eyebrow">Pass the phone to</p>' +
           '<h2 class="big-name">' + avatar(p.name, 'md') + '<span>' + esc(p.name) + '</span></h2>' +
           '<div class="flip-card' + (hold ? ' hold' : '') + '" id="flip" role="button" tabindex="0" ' +
@@ -691,6 +702,8 @@
           (app.ui.revealedOnce ? '' : ' disabled') + '>' +
           (app.ui.revealedOnce ? (last ? 'Hide & Start the Game' : 'Hide & Pass to Next Player') : 'Reveal your role first') +
         '</button>' +
+        '<button class="btn btn-text" id="skip-word" data-action="skip-word" data-player="' + id + '"' +
+          (app.ui.revealedOnce ? '' : ' disabled') + '>🔄 I don\'t know this word — skip</button>' +
       '</div>',
       bindFlipCard);
   }
@@ -736,6 +749,8 @@
           btn.disabled = false;
           btn.textContent = last ? 'Hide & Start the Game' : 'Hide & Pass to Next Player';
         }
+        var sk = $s('#skip-word');
+        if (sk) sk.disabled = false;
       }
     } else {
       card.classList.remove('revealed');
@@ -1380,7 +1395,16 @@
     set: function (el) {
       var f = el.dataset.field;
       var v = el.dataset.value;
-      if (f === 'category' && WB.isValidCategory(v)) app.settings.category = v;
+      if (f === 'category' && WB.isValidCategory(v)) {
+        if (v === WB.RANDOM_ID) {
+          app.settings.category = WB.RANDOM_ID;
+        } else {
+          var cur = WB.parseCategories(app.settings.category);
+          var at = cur.indexOf(v);
+          if (at >= 0) cur.splice(at, 1); else cur.push(v);
+          app.settings.category = cur.length ? cur.join(',') : WB.RANDOM_ID;
+        }
+      }
       if (f === 'difficulty' && WB.DIFFICULTIES.indexOf(v) >= 0) app.settings.difficulty = v;
       saveSettings();
       Sound.play('tap');
@@ -1406,6 +1430,29 @@
       current = { key: null, el: null, cleanup: null };
       renderReveal();
       current.el.classList.remove('screen-enter', 'stagger');
+    },
+    'skip-word': function (el) {
+      var g = app.game;
+      if (!g || g.phase !== 'reveal' || !app.ui.revealedOnce || app.ui.busy) return;
+      if (el.dataset.player !== G.currentRevealId(g)) return;
+      var res = G.skipWord(g, el.dataset.player, Store.getRecentWords());
+      if (res === 'impostor') {
+        Sound.play('error');
+        toast('🕵️ Impostors don\'t need the word — just bluff!', 'error');
+        return;
+      }
+      if (!res) return;
+      Store.pushRecentWord(g.wordKey);
+      app.ui.busy = true;
+      setRevealed(false);
+      setTimeout(function () {
+        app.ui.busy = false;
+        app.ui.revealed = false;
+        app.ui.revealedOnce = false;
+        Sound.play('next');
+        toast('🔄 New word picked for everyone.');
+        commit();
+      }, 480);
     },
     'reveal-next': function (el) {
       var g = app.game;

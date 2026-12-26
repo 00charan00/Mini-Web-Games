@@ -1,7 +1,7 @@
 /* Impostor Who? — offline support.
    Caches the app shell so the game keeps working (and survives a reload)
    without an internet connection. Bump CACHE when shipping changes. */
-var CACHE = 'impostor-who-v4';
+var CACHE = 'impostor-who-v5';
 var ASSETS = [
   './',
   'index.html',

@@ -4142,12 +4142,21 @@
     return out;
   }
 
-  /** All words for a category + difficulty, as parsed objects. */
+  /**
+   * A "category" setting may hold several ids joined by commas ("animals,sports").
+   * Returns the valid ids; "random" (or nothing valid) means every category.
+   */
+  function parseCategories(value) {
+    var ids = String(value == null ? '' : value).split(',').map(function (x) { return x.trim(); })
+      .filter(function (x) { return x && Object.prototype.hasOwnProperty.call(CATEGORIES, x); });
+    return ids.filter(function (x, i) { return ids.indexOf(x) === i; });
+  }
+
+  /** All words for a category (or several) + difficulty, as parsed objects. */
   function pool(categoryId, difficulty) {
     var diff = DIFFICULTIES.indexOf(difficulty) >= 0 ? difficulty : 'easy';
-    var ids = categoryId === RANDOM_MIX.id || !CATEGORIES[categoryId]
-      ? Object.keys(CATEGORIES)
-      : [categoryId];
+    var ids = parseCategories(categoryId);
+    if (!ids.length) ids = Object.keys(CATEGORIES);
     var words = [];
     ids.forEach(function (id) {
       (CATEGORIES[id][diff] || []).forEach(function (entry) {
@@ -4157,18 +4166,24 @@
     return words;
   }
 
-  function categoryName(id) {
-    if (id === RANDOM_MIX.id) return RANDOM_MIX.name;
-    return CATEGORIES[id] ? CATEGORIES[id].name : 'Unknown';
+  function categoryName(value) {
+    var ids = parseCategories(value);
+    if (!ids.length) return value === RANDOM_MIX.id ? RANDOM_MIX.name : 'Unknown';
+    return ids.map(function (id) { return CATEGORIES[id].name; }).join(' + ');
   }
 
-  function categoryIcon(id) {
-    if (id === RANDOM_MIX.id) return RANDOM_MIX.icon;
-    return CATEGORIES[id] ? CATEGORIES[id].icon : '❔';
+  function categoryIcon(value) {
+    var ids = parseCategories(value);
+    if (ids.length === 1) return CATEGORIES[ids[0]].icon;
+    return RANDOM_MIX.icon;
   }
 
-  function isValidCategory(id) {
-    return id === RANDOM_MIX.id || Object.prototype.hasOwnProperty.call(CATEGORIES, id);
+  function isValidCategory(value) {
+    if (value === RANDOM_MIX.id) return true;
+    var parts = String(value == null ? '' : value).split(',');
+    return parts.length > 0 && parts.every(function (x) {
+      return Object.prototype.hasOwnProperty.call(CATEGORIES, x.trim());
+    });
   }
 
   global.WordBank = {
@@ -4179,6 +4194,7 @@
     pool: pool,
     categoryName: categoryName,
     categoryIcon: categoryIcon,
-    isValidCategory: isValidCategory
+    isValidCategory: isValidCategory,
+    parseCategories: parseCategories
   };
 })(typeof window !== 'undefined' ? window : globalThis);
