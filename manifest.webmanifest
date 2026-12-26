@@ -1,0 +1,14 @@
+{
+  "name": "Impostor Who? – The Ultimate Party Game",
+  "short_name": "Impostor Who?",
+  "description": "A pass-the-phone party game: everyone knows the secret word except the impostor.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#07051a",
+  "theme_color": "#07051a",
+  "icons": [
+    { "src": "assets/icons/logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

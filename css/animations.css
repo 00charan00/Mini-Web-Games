@@ -1,0 +1,151 @@
+/* =========================================================================
+   Impostor Who? — Animations
+   ========================================================================= */
+
+/* Screen transitions */
+.screen-enter { animation: screenIn 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.screen-exit { animation: screenOut 0.35s cubic-bezier(0.4, 0, 1, 1) both; }
+
+@keyframes screenIn {
+  from { opacity: 0; transform: translateX(36px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes screenOut {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateX(-36px) scale(0.985); }
+}
+
+/* Stagger children for a polished entrance. Elements with their own
+   entrance animation opt out with .no-stagger. The .stagger class is
+   dropped on in-place refreshes so content doesn't replay. */
+.stagger .screen-body > :not(.no-stagger),
+.stagger .center-stack > :not(.no-stagger) { animation: fadeUp 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.stagger .screen-body > :nth-child(2):not(.no-stagger), .stagger .center-stack > :nth-child(2):not(.no-stagger) { animation-delay: 0.05s; }
+.stagger .screen-body > :nth-child(3):not(.no-stagger), .stagger .center-stack > :nth-child(3):not(.no-stagger) { animation-delay: 0.1s; }
+.stagger .screen-body > :nth-child(4):not(.no-stagger), .stagger .center-stack > :nth-child(4):not(.no-stagger) { animation-delay: 0.15s; }
+.stagger .screen-body > :nth-child(5):not(.no-stagger), .stagger .center-stack > :nth-child(5):not(.no-stagger) { animation-delay: 0.2s; }
+.stagger .screen-body > :nth-child(n+6):not(.no-stagger), .stagger .center-stack > :nth-child(n+6):not(.no-stagger) { animation-delay: 0.25s; }
+
+/* Generic */
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes popIn {
+  from { opacity: 0; transform: scale(0.85); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes bounceIn {
+  0% { opacity: 0; transform: scale(0.3) rotate(-12deg); }
+  60% { opacity: 1; transform: scale(1.12) rotate(4deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+@keyframes drift {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(40px, 30px) scale(1.12); }
+  100% { transform: translate(-30px, 60px) scale(0.95); }
+}
+@keyframes pulseGlow {
+  0%, 100% { opacity: 0.6; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.08); }
+}
+@keyframes gradientShift {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+@keyframes shimmer {
+  0%, 60% { left: -60%; }
+  100% { left: 130%; }
+}
+@keyframes lookAround {
+  0%, 20%, 100% { transform: translateX(0); }
+  30%, 45% { transform: translateX(-5px); }
+  55%, 70% { transform: translateX(3px); }
+}
+@keyframes wobble {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-8deg); }
+  75% { transform: rotate(8deg); }
+}
+@keyframes heartbeat {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+@keyframes pulseRing {
+  0% { box-shadow: 0 0 0 0 rgba(167, 139, 250, 0.5); }
+  100% { box-shadow: 0 0 0 22px rgba(167, 139, 250, 0); }
+}
+
+/* Player list */
+.pop-in { animation: popInRow 0.4s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+.pop-out { animation: popOutRow 0.18s ease-in both; }
+@keyframes popInRow {
+  from { opacity: 0; transform: translateY(-8px) scale(0.92); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes popOutRow {
+  to { opacity: 0; transform: translateX(30px) scale(0.95); }
+}
+
+/* Validation shake */
+.shake { animation: shake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both; border-color: rgba(244, 63, 94, 0.7) !important; }
+@keyframes shake {
+  10%, 90% { transform: translateX(-2px); }
+  20%, 80% { transform: translateX(4px); }
+  30%, 50%, 70% { transform: translateX(-7px); }
+  40%, 60% { transform: translateX(7px); }
+}
+
+/* Clue turn avatar */
+.avatar.pulse { animation: avatarPulse 2s ease-in-out infinite; }
+@keyframes avatarPulse {
+  0%, 100% { box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.08), 0 0 0 0 rgba(34, 211, 238, 0.5); }
+  50% { box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.08), 0 0 0 16px rgba(34, 211, 238, 0); }
+}
+
+/* Countdown */
+@keyframes countPop {
+  0% { opacity: 0; transform: scale(2.2); filter: blur(12px) drop-shadow(0 0 40px rgba(129, 140, 248, 0.7)); }
+  45% { opacity: 1; transform: scale(0.94); filter: blur(0) drop-shadow(0 0 40px rgba(129, 140, 248, 0.7)); }
+  70% { transform: scale(1.04); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+/* Vote bars */
+@keyframes barGrow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* Elimination suspense */
+@keyframes suspenseShake {
+  0%, 100% { transform: translate(0, 0) rotate(0); }
+  25% { transform: translate(-2px, 1px) rotate(-1.5deg); }
+  75% { transform: translate(2px, -1px) rotate(1.5deg); }
+}
+@keyframes dotPulse {
+  0%, 100% { transform: scale(0.6); opacity: 0.4; }
+  50% { transform: scale(1.15); opacity: 1; }
+}
+@keyframes verdictIn {
+  0% { opacity: 0; transform: scale(2) translateY(-10px); letter-spacing: 0.2em; filter: blur(10px); }
+  60% { opacity: 1; transform: scale(0.95); letter-spacing: -0.03em; filter: blur(0); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+/* Respect reduced-motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.12s !important;
+  }
+  .blob, .logo-ring, .win-burst { animation: none !important; }
+}
