@@ -1,7 +1,7 @@
 # Party Games: Impostor Who? & Pictionary
 
 One static site, one codebase, two pass-the-phone party games. `index.html` is a small hub that links to
-`impostor.html` (**Impostor Who?**, 3–20 players) and `pictionary.html` (**Pictionary**, 2–6 teams). Both are plain
+`impostor.html` (**Impostor Who?**, 3–20 players) and `pictionary.html` (**Pictionary**, 2–12 players). Both are plain
 HTML, CSS and JavaScript with no build step, backend or network requests, and both share the word bank in `js/words.js`.
 Pictionary has its own section at the end. Everything before that describes Impostor Who?.
 
@@ -138,10 +138,16 @@ Nothing leaves the device. There's no analytics, no tracking and no network requ
 
 # Pictionary
 
-Teams take turns drawing a secret word on one shared device while teammates guess. Features: 2–6 teams with custom names,
-colours and players; configurable rounds, time, difficulty, categories and points; speed bonus; steal points; All Play and
-Challenge modes; a full drawing board (pencil, eraser, sizes, palette, undo/redo, clear); pass-and-play privacy screens;
-custom words; light/dark theme; optional sound; keyboard shortcuts. Code lives in `js/pictionary/` and `css/pictionary/`.
+Individual play, no teams. Players take turns drawing a secret word on one shared device, in a random chain (everyone draws
+once per round, in a fresh random order each round). Everyone else guesses.
+
+**Scoring:** when someone finds the word, the artist taps *Someone got it!* and picks who. The finder earns points (40–100%
+of the base, the quicker the more) and the artist loses a share of them (default 50%). If nobody finds it before time runs
+out, the artist earns points (default 5) and nobody else loses anything. All of these are adjustable.
+
+Features: 2–12 players with custom names; configurable rounds, time, difficulty, categories and points; Challenge add-on;
+a full drawing board (pencil, eraser, sizes, palette, undo/redo, clear); pass-and-play privacy screens; custom words;
+light/dark theme; optional sound; keyboard shortcuts. Code lives in `js/pictionary/` and `css/pictionary/`.
 
 ## Word database (Pictionary)
 
@@ -156,8 +162,7 @@ Custom words (stored in LocalStorage) are merged in at pick time only.
 
 The word is only in the DOM on the reveal screen and is wiped when the countdown ends, the screen changes,
 or the tab goes to the background. It is never written to LocalStorage mid-turn (used words are stored as hashes).
-After a refresh mid-turn the game resumes at the turn announcement with a fresh word. In All Play mode that means
-teams still to draw in that round get a new word.
+After a refresh mid-turn the game resumes at the turn announcement with a fresh word.
 
 ## Shortcuts
 

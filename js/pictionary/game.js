@@ -1,5 +1,6 @@
 /* Pictionary rules engine: plain JSON state, no DOM.
-   state.phase:  intro -> pass -> reveal -> draw -> (steal ->) result -> next turn's intro ... -> over
+   Individual play: every player has a score. Each turn one player draws and everybody else guesses.
+   state.phase:  intro -> pass -> reveal -> draw -> (pick ->) result -> next turn's intro ... -> over
    Every transition checks the current phase first and returns false when it is wrong, so repeated
    clicks can never score a turn twice.
 
@@ -8,12 +9,10 @@
 (function (global) {
   'use strict';
 
-  var MAX_TEAMS = 6, MIN_TEAMS = 2, MAX_PLAYERS = 8;
-  var COLORS = ['#ef476f', '#118ab2', '#06b57f', '#f4b400', '#8e5cf5', '#ff7a3d'];
-  var NAMES = ['Red Rockets', 'Blue Bolts', 'Green Goblins', 'Yellow Yetis', 'Purple Pandas', 'Orange Owls'];
-  var PHASES = ['intro', 'pass', 'reveal', 'draw', 'steal', 'result', 'over'];
-  var SECRET_PHASES = ['pass', 'reveal', 'draw', 'steal']; // never restored mid-turn
-  var MODES = ['classic', 'steal', 'allplay'];
+  var MAX_PLAYERS = 12, MIN_PLAYERS = 2;
+  var COLORS = ['#ef476f', '#118ab2', '#06b57f', '#f4b400', '#8e5cf5', '#ff7a3d', '#14b8a6', '#ec4899', '#84cc16', '#3b82f6', '#a16207', '#64748b'];
+  var PHASES = ['intro', 'pass', 'reveal', 'draw', 'pick', 'result', 'over'];
+  var SECRET_PHASES = ['pass', 'reveal', 'draw', 'pick']; // never restored mid-turn
   var DIFFICULTIES = ['easy', 'medium', 'hard', 'mixed'];
   var ONE_COLORS = ['#e63946', '#1d4ed8', '#16a34a', '#7c3aed', '#ea580c', '#111111'];
 
@@ -26,17 +25,14 @@
   ];
 
   function defaultSettings() {
-    var teams = [];
-    for (var i = 0; i < MAX_TEAMS; i++) teams.push({ name: NAMES[i], color: COLORS[i], players: [] });
+    var players = [];
+    for (var i = 0; i < MAX_PLAYERS; i++) players.push({ name: 'Player ' + (i + 1), color: COLORS[i] });
     return {
-      teamCount: 2, playersPerTeam: 3, teams: teams, randomOrder: false,
-      rounds: 3, duration: 60, difficulty: 'mixed', categories: [],
-      points: 10, speedBonus: false, steal: false, stealPoints: 5, stealTime: 15,
-      customWords: true, mode: 'classic', challenge: false, revealSecs: 8,
-      // rule details
-      speedBonusPct: 50, difficultyMultiplier: false, skipPenalty: 0, timeupPenalty: 0, winTarget: 0,
+      playerCount: 4, players: players,
+      rounds: 2, duration: 60, difficulty: 'mixed', categories: [],
+      points: 10, drawerPenaltyPct: 50, noFindPoints: 5, skipPenalty: 0, difficultyMultiplier: false, winTarget: 0,
+      customWords: true, challenge: false, revealSecs: 8,
       autoStart: true, allowSkip: true, allowPause: true, allowUndo: true, allowShapes: true, allowEraser: true,
-      stealMode: 'all', stealOnSkip: true, artistOrder: 'rotate',
       challenges: CHALLENGES.map(function (c) { return c.id; }), challengeChance: 100, avoidRepeats: true
     };
   }
@@ -46,99 +42,92 @@
     var d = defaultSettings();
     if (!raw || typeof raw !== 'object') return d;
     var s = d;
-    s.teamCount = U.toInt(raw.teamCount, d.teamCount, MIN_TEAMS, MAX_TEAMS);
-    s.playersPerTeam = U.toInt(raw.playersPerTeam, d.playersPerTeam, 1, MAX_PLAYERS);
-    s.randomOrder = !!raw.randomOrder;
+    s.playerCount = U.toInt(raw.playerCount, d.playerCount, MIN_PLAYERS, MAX_PLAYERS);
     s.rounds = U.toInt(raw.rounds, d.rounds, 1, 30);
     s.duration = U.toInt(raw.duration, d.duration, 10, 600);
     s.difficulty = DIFFICULTIES.indexOf(raw.difficulty) >= 0 ? raw.difficulty : d.difficulty;
     s.categories = Array.isArray(raw.categories)
       ? raw.categories.filter(function (c, i, a) { return typeof c === 'string' && a.indexOf(c) === i; }).slice(0, 40) : [];
     s.points = U.toInt(raw.points, d.points, 1, 1000);
-    s.speedBonus = !!raw.speedBonus;
-    s.steal = !!raw.steal;
-    s.stealPoints = U.toInt(raw.stealPoints, d.stealPoints, 1, 1000);
-    s.stealTime = U.toInt(raw.stealTime, d.stealTime, 5, 120);
+    s.drawerPenaltyPct = U.toInt(raw.drawerPenaltyPct, d.drawerPenaltyPct, 0, 100);
+    s.noFindPoints = U.toInt(raw.noFindPoints, d.noFindPoints, 0, 1000);
+    s.skipPenalty = U.toInt(raw.skipPenalty, 0, 0, 1000);
+    s.difficultyMultiplier = !!raw.difficultyMultiplier;
+    s.winTarget = U.toInt(raw.winTarget, 0, 0, 10000);
     s.customWords = raw.customWords !== false;
-    s.mode = MODES.indexOf(raw.mode) >= 0 ? raw.mode : d.mode;
     s.challenge = !!raw.challenge;
     s.revealSecs = U.toInt(raw.revealSecs, d.revealSecs, 3, 20);
-    s.speedBonusPct = U.toInt(raw.speedBonusPct, d.speedBonusPct, 5, 100);
-    s.difficultyMultiplier = !!raw.difficultyMultiplier;
-    s.skipPenalty = U.toInt(raw.skipPenalty, 0, 0, 1000);
-    s.timeupPenalty = U.toInt(raw.timeupPenalty, 0, 0, 1000);
-    s.winTarget = U.toInt(raw.winTarget, 0, 0, 10000);
-    ['autoStart', 'allowSkip', 'allowPause', 'allowUndo', 'allowShapes', 'allowEraser', 'avoidRepeats', 'stealOnSkip'].forEach(function (k) {
+    ['autoStart', 'allowSkip', 'allowPause', 'allowUndo', 'allowShapes', 'allowEraser', 'avoidRepeats'].forEach(function (k) {
       s[k] = raw[k] !== false;
     });
-    s.stealMode = raw.stealMode === 'next' ? 'next' : 'all';
-    s.artistOrder = raw.artistOrder === 'random' ? 'random' : 'rotate';
     s.challengeChance = U.toInt(raw.challengeChance, 100, 5, 100);
     var ids = Array.isArray(raw.challenges) ? raw.challenges.filter(function (id) { return !!challengeOf(id); }) : [];
     s.challenges = ids.length ? ids : CHALLENGES.map(function (c) { return c.id; });
-    if (Array.isArray(raw.teams)) {
-      for (var i = 0; i < MAX_TEAMS && i < raw.teams.length; i++) {
-        var t = raw.teams[i];
-        if (!t || typeof t !== 'object') continue;
-        if (typeof t.name === 'string' && t.name.trim()) s.teams[i].name = t.name.trim().slice(0, 24);
-        if (U.isHex(t.color)) s.teams[i].color = t.color;
-        if (Array.isArray(t.players)) {
-          s.teams[i].players = t.players.slice(0, MAX_PLAYERS).map(function (p) { return String(p == null ? '' : p).slice(0, 20); });
-        }
+    if (Array.isArray(raw.players)) {
+      for (var i = 0; i < MAX_PLAYERS && i < raw.players.length; i++) {
+        var p = raw.players[i];
+        if (!p || typeof p !== 'object') continue;
+        if (typeof p.name === 'string' && p.name.trim()) s.players[i].name = p.name.trim().slice(0, 20);
       }
     }
-    if (s.mode === 'steal') s.steal = true;
-    if (s.mode === 'classic' && s.steal) s.mode = 'steal';
     return s;
   }
 
   /* ---------------------------------------------------------------- state creation */
 
+  /** The chain of drawers: every player draws once per round, in a fresh random order each round. */
+  function buildOrder(n, rounds) {
+    var idx = [], order = [], r, i;
+    for (i = 0; i < n; i++) idx.push(i);
+    for (r = 0; r < rounds; r++) {
+      var round = U.shuffle(idx);
+      // nobody draws twice in a row across a round boundary
+      if (order.length && n > 1 && round[0] === order[order.length - 1]) {
+        var k = 1 + Math.floor(Math.random() * (n - 1)), tmp = round[0];
+        round[0] = round[k]; round[k] = tmp;
+      }
+      order = order.concat(round);
+    }
+    return order;
+  }
+
   function newTurn(st) {
-    var s = st.settings, n = st.teams.length;
+    var s = st.settings, n = st.players.length;
     var idx = st.turnIndex;
-    var round = Math.floor(idx / n) + 1;
-    var teamIdx = idx % n;
-    var players = st.teams[teamIdx].players;
     var turn = {
-      index: idx, round: round, teamIdx: teamIdx,
-      artist: !players.length ? null
-        : s.artistOrder === 'random' ? U.pick(players) : players[(round - 1) % players.length],
+      index: idx, round: Math.floor(idx / n) + 1, drawer: st.order[idx],
       word: null, category: '', difficulty: '',
       challenge: (s.challenge && Math.random() * 100 < s.challengeChance) ? U.pick(s.challenges) : null, challengeColor: null,
-      outcome: null, timeTaken: 0, points: 0, bonus: 0, penalty: 0, stolenBy: null, stealPoints: 0, scored: false
+      outcome: null, finder: null, timeTaken: 0, points: 0, drawerChange: 0, scored: false, remaining: 0
     };
     if (turn.challenge === 'onecolor') turn.challengeColor = U.pick(ONE_COLORS);
     st.turn = turn;
     st.phase = 'intro';
   }
 
-  function emptyStats() { return { played: 0, correct: 0, skipped: 0, timeups: 0, steals: 0 }; }
+  function emptyStats() { return { played: 0, found: 0, skipped: 0, timeups: 0 }; }
 
   function create(settings) {
     var s = sanitizeSettings(settings);
-    var teams = [];
-    for (var i = 0; i < s.teamCount; i++) {
-      var t = s.teams[i];
-      teams.push({
-        name: t.name, color: t.color, score: 0, correct: 0, steals: 0,
-        players: t.players.map(function (p) { return p.trim(); }).filter(Boolean)
-      });
+    var players = [];
+    for (var i = 0; i < s.playerCount; i++) {
+      players.push({ name: s.players[i].name, color: s.players[i].color, score: 0, found: 0, drawn: 0, stumped: 0 });
     }
-    if (s.randomOrder) teams = U.shuffle(teams);
     var st = {
-      v: 1, id: U.uid(), settings: s, teams: teams,
-      totalTurns: s.rounds * teams.length, turnIndex: 0, phase: 'intro', turn: null,
-      used: [], roundWord: null, recycled: false, stats: emptyStats()
+      v: 2, id: U.uid(), settings: s, players: players,
+      order: buildOrder(players.length, s.rounds),
+      totalTurns: s.rounds * players.length, turnIndex: 0, phase: 'intro', turn: null,
+      used: [], recycled: false, stats: emptyStats()
     };
     newTurn(st);
     return st;
   }
 
-  /** Same teams, same order, same settings: scores and progress reset. */
+  /** Same players and settings: scores and progress reset, with a new random chain. */
   function rematch(st) {
-    st.teams.forEach(function (t) { t.score = 0; t.correct = 0; t.steals = 0; });
-    st.turnIndex = 0; st.used = []; st.roundWord = null; st.recycled = false;
+    st.players.forEach(function (p) { p.score = 0; p.found = 0; p.drawn = 0; p.stumped = 0; });
+    st.turnIndex = 0; st.used = []; st.recycled = false;
+    st.order = buildOrder(st.players.length, st.settings.rounds);
     st.stats = emptyStats(); st.id = U.uid();
     newTurn(st);
     return st;
@@ -155,15 +144,10 @@
   /** "I'm ready": choose the secret word and move to the reveal screen. */
   function ready(st, custom) {
     if (st.phase !== 'pass') return false;
-    var t = st.turn, w = null;
-    if (st.settings.mode === 'allplay' && st.roundWord && st.roundWord.round === t.round) {
-      w = st.roundWord.w; // every team draws the same word within a round
-    } else {
-      w = global.WordSelector.pick(st.settings, custom, st.settings.avoidRepeats ? st.used : []);
-      if (!w) return false;
-      if (w.recycled) st.recycled = true;
-      if (st.settings.mode === 'allplay') st.roundWord = { round: t.round, w: w };
-    }
+    var t = st.turn;
+    var w = global.WordSelector.pick(st.settings, custom, st.settings.avoidRepeats ? st.used : []);
+    if (!w) return false;
+    if (w.recycled) st.recycled = true;
     t.word = w.text; t.category = w.categoryName; t.difficulty = w.difficulty;
     st.phase = 'reveal';
     return true;
@@ -178,70 +162,70 @@
   function settle(st) {
     var o = st.turn.outcome;
     st.stats.played++;
-    if (o === 'correct') st.stats.correct++;
+    st.players[st.turn.drawer].drawn++;
+    if (o === 'found') st.stats.found++;
     else if (o === 'skip') st.stats.skipped++;
     else st.stats.timeups++;
-    if (st.turn.stolenBy !== null) st.stats.steals++;
     st.phase = 'result';
   }
 
-  /** outcome: 'correct' | 'timeup' | 'skip'. Scores at most once per turn. */
+  /** outcome: 'found' | 'timeup' | 'skip'. 'found' moves on to "pick" so the artist names who guessed it. */
   function finishTurn(st, outcome, remainingMs) {
     if (st.phase !== 'draw') return false;
     var t = st.turn;
-    if (t.scored || ['correct', 'timeup', 'skip'].indexOf(outcome) < 0) return false;
+    if (t.scored || ['found', 'timeup', 'skip'].indexOf(outcome) < 0) return false;
     if (outcome === 'skip' && !st.settings.allowSkip) return false;
-    t.scored = true;
     var dur = st.settings.duration * 1000;
     var rem = outcome === 'timeup' ? 0 : U.clamp(remainingMs || 0, 0, dur);
     t.timeTaken = Math.round((dur - rem) / 100) / 10;
-    t.outcome = outcome;
-    if (outcome === 'correct') {
-      var p = global.Scoring.points(st.settings, rem, t.difficulty);
-      t.points = p.total; t.bonus = p.bonus;
-      st.teams[t.teamIdx].score += p.total;
-      st.teams[t.teamIdx].correct++;
-      settle(st);
-    } else {
-      var pen = outcome === 'skip' ? st.settings.skipPenalty : st.settings.timeupPenalty;
-      if (pen) {
-        var tm = st.teams[t.teamIdx], before = tm.score;
-        tm.score = Math.max(0, tm.score - pen); // scores never go below zero
-        t.penalty = before - tm.score;
-      }
-      if (st.settings.steal && (outcome === 'timeup' || st.settings.stealOnSkip) && stealers(st).length) st.phase = 'steal';
-      else settle(st);
+    t.remaining = rem;
+    if (outcome === 'found') {
+      st.phase = 'pick';
+      return true;
     }
+    t.scored = true;
+    t.outcome = outcome;
+    var drawer = st.players[t.drawer];
+    if (outcome === 'timeup') {
+      // nobody found it: the drawer is rewarded, nobody loses anything
+      t.drawerChange = st.settings.noFindPoints;
+      drawer.stumped++;
+    } else {
+      t.drawerChange = -st.settings.skipPenalty;
+    }
+    drawer.score += t.drawerChange;
+    settle(st);
     return true;
   }
 
-  /** Indexes of the teams allowed to steal on the current turn. */
-  function stealers(st) {
-    var t = st.turn, n = st.teams.length, out = [];
-    if (!st.settings.steal || !t) return out;
-    if (st.settings.stealMode === 'next') return [(t.teamIdx + 1) % n].filter(function (i) { return i !== t.teamIdx; });
-    for (var i = 0; i < n; i++) if (i !== t.teamIdx) out.push(i);
-    return out;
-  }
-
-  /** teamIdx = the stealing team, or null/undefined when nobody stole the point. */
-  function resolveSteal(st, teamIdx) {
-    if (st.phase !== 'steal') return false;
+  /** The artist names who guessed it. finderIdx = null means "nobody actually got it". */
+  function pickFinder(st, finderIdx) {
+    if (st.phase !== 'pick') return false;
     var t = st.turn;
-    if (typeof teamIdx === 'number' && stealers(st).indexOf(teamIdx) >= 0) {
-      t.stolenBy = teamIdx;
-      t.stealPoints = st.settings.stealPoints;
-      st.teams[teamIdx].score += t.stealPoints;
-      st.teams[teamIdx].steals++;
+    if (t.scored) return false;
+    if (finderIdx === null || finderIdx === undefined) {
+      t.scored = true; t.outcome = 'timeup';
+      t.drawerChange = st.settings.noFindPoints;
+      st.players[t.drawer].score += t.drawerChange;
+      st.players[t.drawer].stumped++;
+      settle(st);
+      return true;
     }
+    if (typeof finderIdx !== 'number' || finderIdx === t.drawer || !st.players[finderIdx]) return false;
+    t.scored = true; t.outcome = 'found'; t.finder = finderIdx;
+    var p = global.Scoring.points(st.settings, t.remaining, t.difficulty);
+    t.points = p.finder; t.drawerChange = -p.drawer;
+    st.players[finderIdx].score += p.finder;
+    st.players[finderIdx].found++;
+    st.players[t.drawer].score += t.drawerChange;
     settle(st);
     return true;
   }
 
   function next(st) {
     if (st.phase !== 'result') return false;
-    var target = st.settings.winTarget, endOfRound = (st.turnIndex + 1) % st.teams.length === 0;
-    var reached = target > 0 && endOfRound && st.teams.some(function (t) { return t.score >= target; });
+    var target = st.settings.winTarget, endOfRound = (st.turnIndex + 1) % st.players.length === 0;
+    var reached = target > 0 && endOfRound && st.players.some(function (t) { return t.score >= target; });
     if (st.turnIndex + 1 >= st.totalTurns || reached) { st.phase = 'over'; return true; }
     st.turnIndex++;
     newTurn(st);
@@ -252,22 +236,23 @@
 
   function serialize(st) {
     var copy = U.clone(st);
-    delete copy.roundWord;
     if (copy.turn && (copy.phase === 'intro' || SECRET_PHASES.indexOf(copy.phase) >= 0)) copy.turn.word = null;
     return copy;
   }
 
   function isValid(st) {
     try {
-      if (!st || st.v !== 1 || typeof st.settings !== 'object') return false;
-      if (!Array.isArray(st.teams) || st.teams.length < MIN_TEAMS || st.teams.length > MAX_TEAMS) return false;
-      var ok = st.teams.every(function (t) {
-        return t && typeof t.name === 'string' && U.isHex(t.color) && isFinite(t.score) && Array.isArray(t.players);
+      if (!st || st.v !== 2 || typeof st.settings !== 'object') return false;
+      if (!Array.isArray(st.players) || st.players.length < MIN_PLAYERS || st.players.length > MAX_PLAYERS) return false;
+      var ok = st.players.every(function (t) {
+        return t && typeof t.name === 'string' && U.isHex(t.color) && isFinite(t.score);
       });
       if (!ok || PHASES.indexOf(st.phase) < 0) return false;
       if (!(st.totalTurns > 0) || !(st.turnIndex >= 0) || st.turnIndex >= st.totalTurns) return false;
+      if (!Array.isArray(st.order) || st.order.length !== st.totalTurns) return false;
+      if (!st.order.every(function (i) { return i >= 0 && i < st.players.length; })) return false;
       if (!Array.isArray(st.used) || !st.stats || !st.turn) return false;
-      if (!(st.turn.teamIdx >= 0 && st.turn.teamIdx < st.teams.length)) return false;
+      if (!(st.turn.drawer >= 0 && st.turn.drawer < st.players.length)) return false;
       if ((st.phase === 'result' || st.phase === 'over') && typeof st.turn.word !== 'string') return false;
       return true;
     } catch (e) { return false; }
@@ -277,23 +262,21 @@
   function restore(st) {
     if (!isValid(st)) return null;
     st.settings = sanitizeSettings(st.settings);
-    st.roundWord = null;
     if (SECRET_PHASES.indexOf(st.phase) >= 0) newTurn(st);
     return st;
   }
 
-  function stealOn(st) { return !!st.settings.steal; }
   function challengeOf(id) {
     for (var i = 0; i < CHALLENGES.length; i++) if (CHALLENGES[i].id === id) return CHALLENGES[i];
     return null;
   }
 
   global.Game = {
-    MAX_TEAMS: MAX_TEAMS, MIN_TEAMS: MIN_TEAMS, MAX_PLAYERS: MAX_PLAYERS, COLORS: COLORS, CHALLENGES: CHALLENGES,
+    MAX_PLAYERS: MAX_PLAYERS, MIN_PLAYERS: MIN_PLAYERS, COLORS: COLORS, CHALLENGES: CHALLENGES,
     defaultSettings: defaultSettings, sanitizeSettings: sanitizeSettings,
     create: create, rematch: rematch,
     toPass: toPass, ready: ready, startDrawing: startDrawing, finishTurn: finishTurn,
-    resolveSteal: resolveSteal, stealers: stealers, next: next,
-    serialize: serialize, isValid: isValid, restore: restore, stealOn: stealOn, challengeOf: challengeOf
+    pickFinder: pickFinder, next: next,
+    serialize: serialize, isValid: isValid, restore: restore, challengeOf: challengeOf
   };
 })(typeof window !== 'undefined' ? window : globalThis);
