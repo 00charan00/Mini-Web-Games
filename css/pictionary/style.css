@@ -124,7 +124,7 @@ label.field { display: flex; flex-direction: column; gap: 6px; font-weight: 800;
 /* ===== Home ===== */
 .home { gap: 22px; }
 .corner { position: fixed; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); display: flex; gap: 10px; z-index: 5; }
-.logo { font-size: clamp(3rem, 14vw, 5.6rem); font-weight: 900; line-height: 1; letter-spacing: -.03em; font-family: "Chalkboard SE", "Marker Felt", "Comic Sans MS", ui-rounded, cursive; }
+.logo { font-size: clamp(3.2rem, 19vw, 5.6rem); font-weight: 900; line-height: 1; letter-spacing: -.03em; white-space: nowrap; font-family: "Comic Sans MS", "Chalkboard SE", "Marker Felt", "Comic Neue", "Segoe Print", ui-rounded, "Trebuchet MS", system-ui, sans-serif; }
 .logo span { display: inline-block; animation: wob 3.2s ease-in-out infinite; text-shadow: 0 4px 0 rgba(0, 0, 0, .12); }
 .logo span:nth-child(odd) { transform: rotate(-4deg); }
 .logo span:nth-child(even) { transform: rotate(4deg); animation-delay: -1.2s; }
