@@ -242,7 +242,7 @@
     var resume = app.saved
       ? '<button class="btn pink big block" data-action="resume">▶ Resume game <small style="font-weight:700">(' +
         'Round ' + app.saved.turn.round + '/' + app.saved.settings.rounds + ')</small></button>' : '';
-    var s = app.settings, names = s.players.slice(0, s.playerCount).map(function (t) { return t.name; }).join(' · ');
+    var s = app.settings;
     return '<div class="corner">' +
       '<button class="icon-btn' + (Sound.enabled ? ' on' : '') + '" data-action="toggleSound" aria-pressed="' + Sound.enabled + '" aria-label="Sound effects ' + (Sound.enabled ? 'on' : 'off') + '">' + (Sound.enabled ? '🔊' : '🔇') + '</button>' +
       '<button class="icon-btn" data-action="toggleTheme" aria-label="Switch light or dark theme">' + (currentTheme() === 'dark' ? '☀️' : '🌙') + '</button></div>' +
@@ -252,8 +252,8 @@
       '<p class="tagline">Pass the phone. Draw it. Guess it!</p>' +
       '<div class="home-actions">' + resume +
       '<button class="btn primary big block" data-action="quickPlay">⚡ Quick Play</button>' +
-      '<p class="hint" style="margin-top:-6px">Starts now with ' + esc(names) + ' and your last rules.</p>' +
-      '<button class="btn big block" data-action="play">🎨 New Game / Players</button>' +
+      '<p class="hint" style="margin-top:-6px">Start right away with ' + s.playerCount + ' players and your last rules.</p>' +
+      '<button class="btn big block" data-action="play">🎨 New game</button>' +
       '<div class="home-row">' +
       '<button class="btn" data-action="openModes" data-from="home">🎮<small>Modes</small></button>' +
       '<button class="btn" data-action="nav" data-to="howto">❓<small>How to play</small></button>' +
@@ -411,10 +411,13 @@
       toggleRow('sound', '🔊 Sound effects', Sound.enabled, 'Off by default.') + '</div>' +
       '<div class="card"><h3>Words</h3><p class="hint">Words come from the Impostor Who word bank (' + total + ' drawable words). Add your own too: they are stored only on this device.</p>' +
       '<button class="btn block" style="margin-top:10px" data-action="nav" data-to="words">✏️ Custom words (' + app.custom.length + ')</button></div>' +
-      '<div class="card"><h3>Data</h3><p class="hint">Everything is stored locally in your browser. Nothing is ever sent anywhere.</p>' +
+      '<div class="card"><h3>Saved data</h3><p class="hint">Everything is stored only in this browser (' + DataManager.format(DataManager.totalBytes('pictionary')) + ' used). Nothing is ever sent anywhere.</p>' +
       '<div class="stack" style="margin-top:10px">' +
       (app.saved ? '<button class="btn block" data-action="discardSaved">🗑️ Discard saved game</button>' : '') +
-      '<button class="btn danger block" data-action="resetSettings">↺ Reset settings</button></div></div>' +
+      '<button class="btn block" data-action="resetSettings">↺ Reset settings (keeps custom words)</button>' +
+      (app.custom.length ? '<button class="btn block" data-action="delAllWords">✏️ Delete all custom words</button>' : '') +
+      '<button class="btn danger block" data-action="clearAllData">🧹 Clear all Pictionary data</button>' +
+      '<a class="btn block" href="index.html#data" style="text-decoration:none;text-align:center">🗂️ Manage data for all games</a></div></div>' +
       '<div class="footer-bar"><button class="btn primary" data-action="nav" data-to="home">Done</button></div></div>';
   }
 
@@ -820,6 +823,16 @@
     discardSaved: function () {
       confirmBox({ title: 'Discard saved game?', text: 'The unfinished game will be deleted.', ok: 'Discard', danger: true,
         onOk: function () { GameStorage.clearGame(); app.saved = null; render(); toast('Saved game discarded'); } });
+    },
+    clearAllData: function () {
+      confirmBox({ title: 'Clear all Pictionary data?', text: 'Deletes the saved game, players, rules, custom words, theme and sound choices on this device.', ok: 'Clear everything', danger: true,
+        onOk: function () {
+          DataManager.clearGame('pictionary');
+          app.settings = Game.defaultSettings(); app.custom = []; app.saved = null; app.ui = freshUi();
+          Sound.enabled = false;
+          setTheme((window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light');
+          render(); toast('All Pictionary data cleared');
+        } });
     },
     resetSettings: function () {
       confirmBox({ title: 'Reset settings?', text: 'Player names, game options, theme and sound go back to defaults. Custom words are kept.', ok: 'Reset', danger: true,

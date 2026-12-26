@@ -485,6 +485,7 @@
       '<div class="screen-footer">' +
         '<button class="btn btn-primary btn-xl" data-action="go-players">Start a Game</button>' +
         '<button class="btn btn-ghost" data-action="how-to">' + I.help + ' How to Play</button>' +
+        '<a class="btn btn-ghost" href="index.html#data" style="text-decoration:none">🗂️ Saved data</a>' +
       '</div>');
   }
 

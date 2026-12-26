@@ -1,9 +1,9 @@
 /* Party Games – offline support for the hub and both games.
    Bump CACHE whenever any static file changes. Add new static files to ASSETS. */
-var CACHE = 'party-games-v6';
+var CACHE = 'party-games-v7';
 var ASSETS = [
   './', 'index.html', 'impostor.html', 'pictionary.html', 'manifest.webmanifest',
-  'js/words.js',
+  'js/words.js', 'js/data.js',
   'css/impostor/style.css', 'css/impostor/animations.css', 'css/impostor/hub-link.css',
   'js/impostor/storage.js', 'js/impostor/game.js', 'js/impostor/voting.js', 'js/impostor/app.js',
   'assets/impostor/icons/logo.svg', 'assets/impostor/icons/favicon.svg',
