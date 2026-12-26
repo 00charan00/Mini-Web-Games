@@ -1,0 +1,2 @@
+.hub-link{position:fixed;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));z-index:5;display:none;align-items:center;min-height:38px;padding:0 14px;border-radius:999px;font:800 .85rem system-ui,sans-serif;text-decoration:none;color:#f5f3ff;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2)}
+body:has(.screen[data-screen="welcome"]:not(.screen-exit)) .hub-link{display:inline-flex}

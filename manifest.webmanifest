@@ -1,14 +1,14 @@
 {
-  "name": "Impostor Who? – The Ultimate Party Game",
-  "short_name": "Impostor Who?",
-  "description": "A pass-the-phone party game: everyone knows the secret word except the impostor.",
+  "name": "Party Games – Impostor Who? & Pictionary",
+  "short_name": "Party Games",
+  "description": "Free offline pass-the-phone party games.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#07051a",
-  "theme_color": "#07051a",
+  "orientation": "any",
+  "background_color": "#14152b",
+  "theme_color": "#14152b",
   "icons": [
-    { "src": "assets/icons/logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    { "src": "assets/pictionary/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ]
 }

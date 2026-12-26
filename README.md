@@ -1,4 +1,13 @@
-# Impostor Who? – The Ultimate Party Game
+# Party Games: Impostor Who? & Pictionary
+
+One static site, one codebase, two pass-the-phone party games. `index.html` is a small hub that links to
+`impostor.html` (**Impostor Who?**, 3–20 players) and `pictionary.html` (**Pictionary**, 2–6 teams). Both are plain
+HTML, CSS and JavaScript with no build step, backend or network requests, and both share the word bank in `js/words.js`.
+Pictionary has its own section at the end. Everything before that describes Impostor Who?.
+
+---
+
+# Impostor Who?
 
 A pass-the-phone party game for 3–20 players. Everyone gets the same secret word, except the impostor. Players take turns giving clues, argue about who seems suspicious, then vote. If the impostor gets caught, they get one chance to guess the word and steal the win.
 
@@ -36,30 +45,33 @@ It's built with plain HTML, CSS and JavaScript. There's no framework, no build s
 
 ```
 /
-├── index.html            App shell (screens are rendered by js/app.js)
+├── index.html            Hub: pick a game
+├── impostor.html         Impostor Who? shell (screens rendered by js/impostor/app.js)
+├── pictionary.html       Pictionary shell (screens rendered by js/pictionary/app.js)
 ├── css/
-│   ├── style.css         Layout, components, theme
-│   └── animations.css    Keyframes, transitions, reduced-motion rules
+│   ├── impostor/         style.css, animations.css, hub-link.css
+│   └── pictionary/       themes.css, style.css, responsive.css, hub-link.css
 ├── js/
-│   ├── words.js          Word bank: categories, difficulties, impostor hints
-│   ├── storage.js        localStorage / sessionStorage wrapper (GameStorage)
-│   ├── game.js           Game rules and state machine (no DOM)
-│   ├── voting.js         Secret ballot, tally, tie / revote logic (no DOM)
-│   └── app.js            UI rendering, input, sound, confetti, overlays
+│   ├── words.js          SHARED word bank: categories, difficulties, impostor hints
+│   ├── impostor/         storage.js, game.js, voting.js, app.js
+│   └── pictionary/       utils.js, word-selector.js, storage.js, sound.js, timer.js,
+│                         canvas.js, scoring.js, game.js, app.js
 ├── assets/
-│   ├── icons/            logo.svg, favicon.svg
-│   └── sounds/           (empty: sounds are synthesized, see its README)
-├── sw.js                 Service worker: offline cache for the app shell
-├── manifest.webmanifest  Installable web-app metadata
-├── vercel.json           Static hosting config: routing and headers
+│   ├── impostor/         icons/, sounds/ (empty: sounds are synthesized)
+│   └── pictionary/       icon.svg
+├── sw.js                 One service worker: offline cache for the hub and both games
+├── manifest.webmanifest  One installable web-app manifest
+├── vercel.json           Static hosting headers
 └── README.md
 ```
+
+Each game keeps its own globals, CSS and storage keys (`impostorWho:` and `pictionary:`), so they can't interfere.
 
 `game.js` and `voting.js` don't touch the page at all. The game state is a plain JSON object, which is why it can be saved and restored after a refresh.
 
 ## Adding words or categories
 
-Open [js/words.js](js/words.js). Each entry is written as `"Secret Word|Impostor hint"`:
+Open [js/words.js](js/words.js) (shared by both games). Each entry is written as `"Secret Word|Impostor hint"`:
 
 ```js
 mythology: {
@@ -107,11 +119,12 @@ vercel          # first deploy (preview)
 vercel --prod   # production
 ```
 
-`vercel.json` already sets up:
-- **Routing**: any unknown path goes to `index.html`, while `css/`, `js/`, `assets/`, `sw.js` and the manifest are served as they are. A missing asset gives a real 404 instead of the HTML page.
-- **Headers**: `sw.js` is never cached, so updates roll out right away. The manifest gets the correct content type, and basic security headers are added.
+`vercel.json` only sets headers: `sw.js` is never cached so updates roll out right away, the manifest gets the
+correct content type, and basic security headers are added. Pages are static files (`cleanUrls` also makes
+`/impostor` and `/pictionary` work).
 
-**When you ship changes**, bump `CACHE` in [sw.js](sw.js) (for example `impostor-who-v2`) so that returning players get the new files.
+**When you ship changes**, bump `CACHE` in [sw.js](sw.js) (for example `party-games-v2`) so returning players get the
+new files, and add any new static file to its `ASSETS` list.
 
 ## Browser support
 
@@ -120,3 +133,32 @@ The game works in current versions of Chrome, Safari (iOS and macOS), Firefox, E
 ## Privacy
 
 Nothing leaves the device. There's no analytics, no tracking and no network requests after the page loads. Player names and settings stay in your browser's `localStorage`. The game in progress lives only in `sessionStorage` and is cleared when you quit.
+
+---
+
+# Pictionary
+
+Teams take turns drawing a secret word on one shared device while teammates guess. Features: 2–6 teams with custom names,
+colours and players; configurable rounds, time, difficulty, categories and points; speed bonus; steal points; All Play and
+Challenge modes; a full drawing board (pencil, eraser, sizes, palette, undo/redo, clear); pass-and-play privacy screens;
+custom words; light/dark theme; optional sound; keyboard shortcuts. Code lives in `js/pictionary/` and `css/pictionary/`.
+
+## Word database (Pictionary)
+
+Pictionary uses the shared word bank (`js/words.js`, unmodified).
+It already has easy / medium / hard lists per category, so no difficulty mapping is needed.
+`js/word-selector.js` reads it without modifying it. Entries longer than 4 words or 32 characters are skipped
+as undrawable; nothing is replaced or invented. If a category/difficulty combination has no words, the
+game says so and refuses to start rather than silently changing your settings.
+Custom words (stored in LocalStorage) are merged in at pick time only.
+
+## Secret-word privacy (Pictionary)
+
+The word is only in the DOM on the reveal screen and is wiped when the countdown ends, the screen changes,
+or the tab goes to the background. It is never written to LocalStorage mid-turn (used words are stored as hashes).
+After a refresh mid-turn the game resumes at the turn announcement with a fresh word. In All Play mode that means
+teams still to draw in that round get a new word.
+
+## Shortcuts
+
+`Ctrl+Z` undo · `Ctrl+Shift+Z` / `Ctrl+Y` redo · `Space` pause/resume · `F` fullscreen · `Esc` close dialogs

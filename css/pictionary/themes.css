@@ -1,0 +1,45 @@
+/* Theme tokens. The drawing board itself stays white in both themes (it is a whiteboard). */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #fff7e6;
+  --bg2: #ffe3ee;
+  --surface: #ffffff;
+  --surface2: #f6efe0;
+  --text: #1f2340;
+  --muted: #6b6f8d;
+  --border: #e6dcc6;
+  --primary: #6c4cf1;
+  --primary-d: #4f34c9;
+  --on-primary: #ffffff;
+  --accent: #ff5d8f;
+  --ok: #0fa573;
+  --danger: #e8505b;
+  --warn: #f59f00;
+  --shadow: 0 5px 0 rgba(31, 35, 64, .10), 0 14px 30px rgba(31, 35, 64, .10);
+  --shadow-sm: 0 3px 0 rgba(31, 35, 64, .10);
+  --doodle: rgba(108, 76, 241, .16);
+  --overlay: rgba(31, 35, 64, .55);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #14152b;
+  --bg2: #221a3f;
+  --surface: #222446;
+  --surface2: #2c2f5a;
+  --text: #f3f4ff;
+  --muted: #a6aad3;
+  --border: #3a3e72;
+  --primary: #9a88ff;
+  --primary-d: #7c68f0;
+  --on-primary: #14142e;
+  --accent: #ff7aa5;
+  --ok: #2fd79d;
+  --danger: #ff6b76;
+  --warn: #ffc233;
+  --shadow: 0 5px 0 rgba(0, 0, 0, .35), 0 14px 30px rgba(0, 0, 0, .3);
+  --shadow-sm: 0 3px 0 rgba(0, 0, 0, .35);
+  --doodle: rgba(154, 136, 255, .16);
+  --overlay: rgba(5, 5, 20, .7);
+}

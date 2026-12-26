@@ -3,54 +3,54 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#07051a">
-  <meta name="color-scheme" content="dark">
-  <meta name="description" content="Impostor Who? — a pass-the-phone party game. Everyone gets the secret word… except the impostor. Give clues, debate, vote, and unmask the liar.">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Impostor Who?">
-  <title>Impostor Who? – The Ultimate Party Game</title>
-  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="assets/icons/logo.svg">
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/animations.css">
+  <title>Party Games – Impostor Who? &amp; Pictionary</title>
+  <meta name="description" content="Free pass-the-phone party games: Impostor Who? and Pictionary. No installs, works offline.">
+  <meta name="theme-color" content="#14152b">
+  <link rel="icon" href="assets/pictionary/icon.svg" type="image/svg+xml">
+  <style>
+    *{box-sizing:border-box}
+    html,body{margin:0;min-height:100%}
+    body{font-family:ui-rounded,"Nunito","Segoe UI",system-ui,sans-serif;color:#f3f4ff;background:radial-gradient(900px 600px at 15% -10%,#3b1f6b,transparent 60%),radial-gradient(800px 600px at 100% 110%,#0d4d63,transparent 60%),#14152b;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:max(20px,env(safe-area-inset-top)) 18px max(20px,env(safe-area-inset-bottom))}
+    header{text-align:center}
+    h1{margin:0;font-size:clamp(2rem,8vw,3.2rem);font-weight:900;letter-spacing:-.02em}
+    header p{margin:8px 0 0;color:#a6aad3;font-weight:700}
+    .games{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;width:100%;max-width:760px}
+    a.game{display:flex;flex-direction:column;gap:10px;text-decoration:none;color:inherit;padding:26px 22px;border-radius:28px;border:2px solid rgba(255,255,255,.14);box-shadow:0 6px 0 rgba(0,0,0,.35),0 18px 40px rgba(0,0,0,.3);transition:transform .15s,box-shadow .15s;min-height:230px}
+    a.game:hover,a.game:focus-visible{transform:translateY(-4px)}
+    a.game:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+    a.game:focus-visible{outline:3px solid #fff;outline-offset:3px}
+    .imp{background:linear-gradient(145deg,#2a1260,#07051a)}
+    .pic{background:linear-gradient(145deg,#ff5d8f,#f4a300 120%);color:#1f2340}
+    .emoji{font-size:3.4rem;line-height:1}
+    .game h2{margin:0;font-size:1.7rem;font-weight:900}
+    .game p{margin:0;font-weight:700;opacity:.85;line-height:1.4}
+    .meta{margin-top:auto;font-weight:800;font-size:.9rem;opacity:.8}
+    .go{align-self:flex-start;background:#fff;color:#1f2340;border-radius:999px;padding:10px 20px;font-weight:900}
+    footer{color:#a6aad3;font-size:.85rem;font-weight:700;text-align:center}
+    @media (prefers-reduced-motion:reduce){a.game{transition:none}}
+  </style>
 </head>
 <body>
-  <!-- Ambient animated background -->
-  <div class="bg" aria-hidden="true">
-    <span class="blob b1"></span>
-    <span class="blob b2"></span>
-    <span class="blob b3"></span>
-    <div class="grid"></div>
-  </div>
-
-  <div id="app">
-    <!-- Every screen is rendered into #stage by js/app.js -->
-    <main id="stage"></main>
-  </div>
-
-  <!-- Countdown / round banner overlay -->
-  <div id="overlay" class="overlay" aria-live="assertive" hidden></div>
-
-  <!-- Modal sheets (menu, how to play, confirmations) -->
-  <div id="modal-root"></div>
-
-  <!-- Toast notifications -->
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
-
-  <!-- Celebration confetti -->
-  <canvas id="confetti" aria-hidden="true"></canvas>
-
-  <noscript>
-    <div class="noscript">Impostor Who? needs JavaScript enabled to play.</div>
-  </noscript>
-
-  <script src="js/words.js"></script>
-  <script src="js/storage.js"></script>
-  <script src="js/game.js"></script>
-  <script src="js/voting.js"></script>
-  <script src="js/app.js"></script>
+  <header>
+    <h1>🎉 Party Games</h1>
+    <p>Pick a game, pass the phone.</p>
+  </header>
+  <main class="games">
+    <a class="game imp" href="impostor.html">
+      <span class="emoji">🕵️</span>
+      <h2>Impostor Who?</h2>
+      <p>Everyone knows the secret word… except the impostor. Give clues, debate, vote.</p>
+      <span class="meta">3–20 players</span>
+      <span class="go">Play →</span>
+    </a>
+    <a class="game pic" href="pictionary.html">
+      <span class="emoji">🎨</span>
+      <h2>Pictionary</h2>
+      <p>Teams draw secret words on one device while teammates guess. Steal points, take on challenges.</p>
+      <span class="meta">2–6 teams · 4–15 players</span>
+      <span class="go">Play →</span>
+    </a>
+  </main>
+  <footer>Free · works offline · nothing leaves your device</footer>
 </body>
 </html>
