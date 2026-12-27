@@ -140,15 +140,16 @@ they keep the old version.
 
 ### Visitor log
 
-[middleware.js](middleware.js) prints one line to the Vercel logs when someone opens the site:
+[middleware.js](middleware.js) prints one line of JSON to the Vercel logs when someone opens the site:
 
 ```
-[visit] ip=203.0.113.7 page=/headsup city="Chennai" country=IN device=Android browser=Chrome from=instagram.com
+{"event":"visit","txnId":"0b6f…","time":"2026-12-27T22:51:38.289+05:30","ip":"203.0.113.7","page":"/headsup","city":"Chennai","country":"IN","device":"Android","browser":"Chrome","from":"instagram.com"}
 ```
 
-City and country are guessed from the IP address, so the city is often wrong. `from` is blank (`-`) for many apps, and
-iPads usually show up as `Mac`. See them in the Vercel dashboard under **Logs** (search for `[visit]`), or run
-`vercel logs`. Returning players open the saved offline copy, which shows as `page=offline-copy` when they are online;
+`txnId` is a new random ID for every line (it does not identify a visitor) and `time` is Indian Standard Time.
+City and country are guessed from the IP address, so the city is often wrong. `from` is `null` for many apps, and
+iPads usually show up as `Mac`. See them in the Vercel dashboard under **Logs** (search for `visit`), or run
+`vercel logs`. Returning players open the saved offline copy, which shows as page `offline-copy` when they are online;
 fully offline visits can't be logged. Everyone on the same Wi-Fi usually shares one IP address. It does nothing locally.
 
 ## Browser support
