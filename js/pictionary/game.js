@@ -36,7 +36,7 @@
       rounds: 2, partyRounds: 3, duration: 60, difficulty: 'mixed', categories: [],
       points: 10, noFindPenalty: 5, skipPenalty: 0, difficultyMultiplier: false, winTarget: 0,
       customWords: true, challenge: false,
-      allowSkip: true, allowPause: true, allowUndo: true, allowShapes: true, allowEraser: true,
+      confirmTaps: true, allowSkip: true, allowPause: true, allowUndo: true, allowShapes: true, allowEraser: true,
       challenges: CHALLENGES.map(function (c) { return c.id; }), challengeChance: 100, avoidRepeats: true
     };
   }
@@ -60,7 +60,7 @@
     s.winTarget = U.toInt(raw.winTarget, 0, 0, 10000);
     s.customWords = raw.customWords !== false;
     s.challenge = !!raw.challenge;
-    ['allowSkip', 'allowPause', 'allowUndo', 'allowShapes', 'allowEraser', 'avoidRepeats'].forEach(function (k) {
+    ['confirmTaps', 'allowSkip', 'allowPause', 'allowUndo', 'allowShapes', 'allowEraser', 'avoidRepeats'].forEach(function (k) {
       s[k] = raw[k] !== false;
     });
     s.challengeChance = U.toInt(raw.challengeChance, 100, 5, 100);

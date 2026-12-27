@@ -447,7 +447,8 @@
     return '<div class="page">' + topbar('Settings', 'home') +
       '<div class="card">' +
       toggleRow('theme', '🌙 Dark theme', currentTheme() === 'dark', 'Remembered on this device.') +
-      toggleRow('sound', '🔊 Sound effects', Sound.enabled, 'Off by default.') + '</div>' +
+      toggleRow('sound', '🔊 Sound effects', Sound.enabled, 'Off by default.') +
+      toggleRow('confirmTaps', '👆 Confirm turn buttons', app.settings.confirmTaps, 'Asks before picking a word, Done, Skip and Someone got it.') + '</div>' +
       '<div class="card"><h3>Words</h3><p class="hint">Words come from the Impostor Who word bank (' + total + ' drawable words). Add your own too: they are stored only on this device.</p>' +
       '<button class="btn block" style="margin-top:10px" data-action="nav" data-to="words">✏️ Custom words (' + app.custom.length + ')</button></div>' +
       '<div class="card"><h3>Saved data</h3><p class="hint">Everything is stored only in this browser (' + DataManager.format(DataManager.totalBytes('pictionary')) + ' used). Nothing is ever sent anywhere.</p>' +
@@ -1071,9 +1072,8 @@
 
   /* ================================================================== events */
 
-  /* Buttons that move the turn on ask first, so a stray touch can't. The titles never contain a secret word. */
+  /* The taps a stray touch would spoil ask first (unless turned off in Settings). Titles never contain a secret word. */
   var CONFIRM = {
-    ready: function () { return ['Show the words?', 'Only the artist should be looking.']; },
     chooseWord: function (el) {
       var i = +el.getAttribute('data-i');
       return [isParty(app.game) ? 'Draw word ' + (i + 1) + '?' : 'Draw this word?', 'The timer starts straight away.'];
@@ -1081,11 +1081,6 @@
     done: function () { return ['Finished drawing?', 'This ends the turn and shows the word.']; },
     found: function () { return ['Someone got it?', 'This stops the timer.']; },
     skip: function () { return ['Skip this word?', 'This ends the turn.']; },
-    timeup: function () { return ['End the turn?', 'This counts as nobody finding the word.']; },
-    pickFinder: function (el) { return ['Give the points?', app.game.players[+el.getAttribute('data-i')].name + ' guessed the word.']; },
-    pickNone: function () { return ['Nobody got it?', 'No one gets points for this word.']; },
-    next: function () { return ['Move on?', 'Pass the phone to the next person.']; },
-    nextRound: function () { return ['Has everyone drawn?', 'This ends the round.']; },
     delWord: function () { return ['Delete this word?', 'It will be removed from your custom words.']; }
   };
 
@@ -1111,7 +1106,9 @@
     var fn = actions[el.getAttribute('data-action')];
     if (!fn) return;
     if (el.tagName === 'A') e.preventDefault();
-    var ask = CONFIRM[el.getAttribute('data-action')];
+    var name = el.getAttribute('data-action');
+    // Deleting a custom word can't be undone, so it asks even when turn confirmations are off.
+    var ask = (app.settings.confirmTaps || name === 'delWord') && CONFIRM[name];
     if (ask) confirmThen(el, ask(el), fn);
     else fn(el, e);
   });

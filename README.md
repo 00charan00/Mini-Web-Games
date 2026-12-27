@@ -156,6 +156,9 @@ categories), then pass the phone round: each person picks one of three secret wo
 phone mirrored to a TV, these screens are black and the words appear only while the artist holds *Hold to see*. The app doesn't count players,
 so tap *Everyone's drawn* to move on to the next round.
 
+Picking a word, **Done**, **Skip Word** and **Someone got it!** ask you to confirm, to guard against stray touches.
+Turn this off under **Settings → Confirm turn buttons**.
+
 ## Word database (Pictionary)
 
 Pictionary uses the shared word bank (`js/words.js`, unmodified).
