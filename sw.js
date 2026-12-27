@@ -1,8 +1,8 @@
-/* Party Games – offline support for the hub and both games.
+/* Party Games – offline support for the hub and every game.
    Bump CACHE whenever any static file changes. Add new static files to ASSETS. */
-var CACHE = 'party-games-v23';
+var CACHE = 'party-games-v24';
 var ASSETS = [
-  './', 'index.html', 'impostor.html', 'pictionary.html', 'manifest.webmanifest',
+  './', 'index.html', 'impostor.html', 'pictionary.html', 'headsup.html', 'drawpass.html', 'manifest.webmanifest',
   'js/words.js', 'js/data.js', 'js/fullscreen.js', 'js/update.js',
   'css/impostor/style.css', 'css/impostor/animations.css', 'css/impostor/hub-link.css',
   'js/impostor/storage.js', 'js/impostor/game.js', 'js/impostor/voting.js', 'js/impostor/app.js',
@@ -10,7 +10,9 @@ var ASSETS = [
   'css/pictionary/themes.css', 'css/pictionary/style.css', 'css/pictionary/responsive.css', 'css/pictionary/hub-link.css',
   'js/pictionary/utils.js', 'js/pictionary/word-selector.js', 'js/pictionary/storage.js', 'js/pictionary/sound.js',
   'js/pictionary/timer.js', 'js/pictionary/canvas.js', 'js/pictionary/scoring.js', 'js/pictionary/game.js', 'js/pictionary/app.js',
-  'assets/pictionary/icon.svg'
+  'assets/pictionary/icon.svg', 'js/party-kit.js',
+  'css/headsup/style.css', 'js/headsup/game.js', 'js/headsup/app.js', 'assets/headsup/icon.svg',
+  'css/drawpass/style.css', 'js/drawpass/game.js', 'js/drawpass/app.js', 'assets/drawpass/icon.svg'
 ];
 
 // Always fetch from the server (not the HTTP cache). With cleanUrls the host redirects "x.html" to "x", and a
@@ -51,7 +53,7 @@ self.addEventListener('fetch', function (e) {
 
   var key = req;
   if (req.mode === 'navigate') {
-    var page = /\/(index|impostor|pictionary)?(\.html)?$/.exec(url.pathname);
+    var page = /\/(index|impostor|pictionary|headsup|drawpass)?(\.html)?$/.exec(url.pathname);
     if (page) key = (page[1] || 'index') + '.html';
   }
 

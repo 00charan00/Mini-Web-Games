@@ -1,9 +1,10 @@
-# Party Games: Impostor Who? & Pictionary
+# Party Games
 
-One static site, one codebase, two pass-the-phone party games for friends. `index.html` is a small hub that links to
-`impostor.html` (**Impostor Who?**, 3–20 players) and `pictionary.html` (**Pictionary**, 2–12 players). Both are plain
-HTML, CSS and JavaScript with no build step, backend or network requests, and both share the word bank in `js/words.js`.
-Pictionary has its own section at the end. Everything before that describes Impostor Who?.
+One static site, one codebase, four pass-the-phone party games for friends. `index.html` is a small hub that links to
+`impostor.html` (**Impostor Who?**, 3–20 players), `pictionary.html` (**Pictionary**, 2–12 players), `headsup.html`
+(**Heads-Up Guess**, 2+ players) and `drawpass.html` (**Draw & Pass**, 3–12 players). All are plain HTML, CSS and
+JavaScript with no build step, backend or network requests, and all share the word bank in `js/words.js`.
+The other games have their own sections at the end. Everything before that describes Impostor Who?.
 
 ---
 
@@ -49,24 +50,31 @@ It's built with plain HTML, CSS and JavaScript. There's no framework, no build s
 ├── index.html            Hub: pick a game
 ├── impostor.html         Impostor Who? shell (screens rendered by js/impostor/app.js)
 ├── pictionary.html       Pictionary shell (screens rendered by js/pictionary/app.js)
+├── headsup.html          Heads-Up Guess shell (screens rendered by js/headsup/app.js)
+├── drawpass.html         Draw & Pass shell (screens rendered by js/drawpass/app.js)
 ├── css/
 │   ├── impostor/         style.css, animations.css, hub-link.css
-│   └── pictionary/       themes.css, style.css, responsive.css, hub-link.css
+│   ├── pictionary/       themes.css, style.css, responsive.css, hub-link.css (also used by the two below)
+│   ├── headsup/          style.css
+│   └── drawpass/         style.css
 ├── js/
 │   ├── words.js          SHARED word bank: categories, difficulties, impostor hints
+│   ├── party-kit.js      Menus, pickers, storage and dialogs for Heads-Up Guess and Draw & Pass
 │   ├── impostor/         storage.js, game.js, voting.js, app.js
+│   ├── headsup/          game.js, app.js
+│   ├── drawpass/         game.js, app.js
 │   └── pictionary/       utils.js, word-selector.js, storage.js, sound.js, timer.js,
 │                         canvas.js, scoring.js, game.js, app.js
 ├── assets/
 │   ├── impostor/         icons/, sounds/ (empty: sounds are synthesized)
-│   └── pictionary/       icon.svg
-├── sw.js                 One service worker: offline cache for the hub and both games
+│   └── pictionary/, headsup/, drawpass/   icon.svg
+├── sw.js                 One service worker: offline cache for the hub and every game
 ├── manifest.webmanifest  One installable web-app manifest
 ├── vercel.json           Static hosting headers
 └── README.md
 ```
 
-Each game keeps its own globals, CSS and storage keys (`impostorWho:` and `pictionary:`), so they can't interfere.
+Each game keeps its own globals, CSS and storage keys (`impostorWho:`, `pictionary:`, `headsUp:` and `drawPass:`), so they can't interfere.
 
 `game.js` and `voting.js` don't touch the page at all. The game state is a plain JSON object, which is why it can be saved and restored after a refresh.
 
@@ -178,3 +186,24 @@ After a refresh mid-turn the game resumes at the turn announcement with a fresh 
 ## Shortcuts
 
 `Ctrl+Z` undo · `Ctrl+Shift+Z` / `Ctrl+Y` redo · `Space` pause/resume · `F` fullscreen · `Esc` close dialogs
+
+---
+
+# Heads-Up Guess
+
+One player holds the phone to their forehead, sideways, with the screen facing everyone else, and guesses the word from
+their friends' clues. Tilt the screen **down** for correct and **up** to pass, then bring it back upright for the next
+word. After the turn, tap any word on the list to fix a wrong answer. Turns last 30–120 seconds. *Keep score* adds names
+(2–12), rounds and a winner; without it, just keep passing the phone.
+
+**Tilt** uses the phone's motion sensor, which browsers only allow on `https` pages. iPhones ask for permission first.
+The **Correct** and **Pass** buttons always work, and so do the ↓ and ↑ keys on a computer. If the phone's rotation lock
+is on, the words are turned to read the right way up.
+
+# Draw & Pass
+
+The first player picks one of three words and draws it. The next player sees only the drawing and types a guess, the next
+sees only that guess and draws it, and so on until everyone (3–12) has had a turn. Then the whole chain is shown step by
+step. Each round a different player starts. With an odd number of players the chain ends on a drawing, so the last guess
+is what gets compared with the secret word. Drawings are kept in `sessionStorage` only and deleted when the game ends.
+After a refresh the game continues from the "Pass the phone" screen; an unfinished drawing is lost.

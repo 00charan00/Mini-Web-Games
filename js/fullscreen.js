@@ -1,4 +1,4 @@
-/* Fullscreen for the hub and both games: a button in the top-right corner of every screen.
+/* Fullscreen for the hub and every game: a button in the top-right corner of every screen.
    A screen with no room for it can render its own [data-fs-toggle] button and hide the floating one.
    Browsers leave fullscreen on every page change and only allow it from a tap, so the choice is remembered for the
    tab and applied again on the first tap of the next page. Browsers without it (e.g. iPhone Safari) get no button. */

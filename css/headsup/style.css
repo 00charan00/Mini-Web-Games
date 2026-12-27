@@ -1,0 +1,26 @@
+/* Heads-Up Guess: the forehead screen. Everything else comes from css/pictionary/. */
+.hu-stage { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; gap: 6px; background: #4f34c9; color: #fff; transition: background-color .12s; user-select: none; -webkit-user-select: none;
+  padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
+.hu-stage.good { background: #0b7f58; }
+.hu-stage.bad { background: #b45309; }
+/* rotation lock is on, so the page is portrait while the phone is sideways */
+.hu-stage[data-turn="cw"], .hu-stage[data-turn="ccw"] { inset: auto; top: 50%; left: 50%; width: 100vh; width: 100dvh; height: 100vw; height: 100dvw; padding: 14px max(14px, env(safe-area-inset-top)); }
+.hu-stage[data-turn="cw"] { transform: translate(-50%, -50%) rotate(90deg); }
+.hu-stage[data-turn="ccw"] { transform: translate(-50%, -50%) rotate(-90deg); }
+.hu-stage .icon-btn { background: rgba(0, 0, 0, .25); border-color: rgba(255, 255, 255, .35); color: #fff; box-shadow: none; }
+.hu-x { position: absolute; top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); }
+.hu-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.hu-score { min-width: 46px; text-align: right; font-size: 1.5rem; font-weight: 900; }
+.hu-main { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; overflow: hidden; }
+.hu-secret { max-width: 100%; font-weight: 900; line-height: 1.08; }
+.hu-tip { font-size: 1.5rem; font-weight: 800; }
+.hu-count { font-size: 9rem; font-weight: 900; line-height: 1.1; }
+/* centred, clear of the edges where the phone is held */
+.hu-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: min(440px, 80%); margin: 0 auto; }
+.hu-buttons .btn { min-height: 60px; background: rgba(255, 255, 255, .92); color: #1f2340; }
+.hu-paused { background: #1f2340; }
+.hu-word { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; padding: 8px 14px; border-radius: 14px; border: 2px solid var(--border); background: var(--surface2); font-weight: 800; text-align: left; overflow-wrap: anywhere; }
+.hu-word span { min-width: 0; }
+.hu-word b { color: var(--muted); font-size: 1.2rem; }
+.hu-word.ok { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 18%, var(--surface)); }
+.hu-word.ok b { color: var(--ok); }

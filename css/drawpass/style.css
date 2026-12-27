@@ -1,0 +1,12 @@
+/* Draw & Pass: the prompt, the guess screen and the reveal. Everything else comes from css/pictionary/. */
+.dp-prompt { font-size: clamp(1.2rem, 5vw, 1.7rem); font-weight: 900; line-height: 1.15; overflow-wrap: anywhere; }
+.dp-hidden .dp-prompt { visibility: hidden; }
+.dp-img { display: block; max-width: 100%; max-height: 62vh; max-height: 62dvh; margin: 0 auto; background: #fff; border: 3px solid var(--border); border-radius: 18px; object-fit: contain; }
+.dp-blank { width: 100%; padding: 40px 16px; color: #6b6f8d; font-weight: 800; text-align: center; }
+.dp-guess { text-align: center; }
+.dp-guess .dp-img { max-height: 48vh; max-height: 48dvh; }
+.dp-guess input { font-size: 1.2rem; text-align: center; font-weight: 800; flex: none; }
+.dp-step { display: flex; flex-direction: column; gap: 10px; scroll-margin-top: 12px; }
+.dp-who { font-weight: 800; color: var(--muted); overflow-wrap: anywhere; }
+.dp-word { font-size: clamp(1.6rem, 8vw, 2.4rem); font-weight: 900; text-align: center; color: var(--primary); overflow-wrap: anywhere; line-height: 1.15; }
+.dp-new { animation: enter .35s; }

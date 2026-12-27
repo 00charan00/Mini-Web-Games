@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repository layout
 
-One static site, one codebase. `index.html` is a hub linking to `impostor.html` and `pictionary.html`. Each game has its own `js/<game>/`, `css/<game>/` and `assets/<game>/` folders, globals and storage keys; only `js/words.js` (word bank), `js/data.js` (saved-data manager), `js/fullscreen.js` (fullscreen button on every page), `js/update.js` (service worker registration and the "Update available" prompt), `sw.js`, `manifest.webmanifest` and `vercel.json` are shared. Never give both games the same global names. Pictionary is described in README.md. The rest of this file describes Impostor Who? (its scripts are in `js/impostor/`).
+One static site, one codebase. `index.html` is a hub linking to `impostor.html`, `pictionary.html`, `headsup.html` (Heads-Up Guess) and `drawpass.html` (Draw & Pass). Each game has its own `js/<game>/`, `css/<game>/` and `assets/<game>/` folders, globals and storage keys; only `js/words.js` (word bank), `js/data.js` (saved-data manager), `js/fullscreen.js` (fullscreen button on every page), `js/update.js` (service worker registration and the "Update available" prompt), `sw.js`, `manifest.webmanifest` and `vercel.json` are shared. Never give two games the same global names. Pictionary, Heads-Up Guess and Draw & Pass are described in README.md. The last two also load `js/party-kit.js` (menus, pickers, storage, dialogs; only for these two) and reuse Pictionary's stylesheets and its `utils.js`, `word-selector.js`, `sound.js`, `timer.js` and `canvas.js`, so check them when you change any of those files. The rest of this file describes Impostor Who? (its scripts are in `js/impostor/`).
 
 ## Overview
 
@@ -52,4 +52,4 @@ The scripts are plain IIFEs that load in a fixed order from `index.html` and com
 - ES5-style code (`var`, `function`, no modules or transpiling) so it runs as-is in every target browser. Match that style.
 - Word entries in `words.js` are `"Secret Word|Impostor hint"` strings under `CATEGORIES[key].easy/medium/hard`. A new category shows up in the UI automatically.
 - Sounds are synthesized with Web Audio in `app.js`. `assets/sounds/` is intentionally empty.
-- **When shipping changes, bump `CACHE` in `sw.js`** (e.g. `party-games-v2`). If you add or rename a static file, also update the `ASSETS` list in `sw.js`. The one `sw.js` covers the hub and both games.
+- **When shipping changes, bump `CACHE` in `sw.js`** (e.g. `party-games-v2`). If you add or rename a static file, also update the `ASSETS` list in `sw.js`. The one `sw.js` covers the hub and every game.

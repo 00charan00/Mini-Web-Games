@@ -1,6 +1,6 @@
 /* Shared data management for every game (ES5, global `DataManager`).
    Everything the games remember lives in the browser: localStorage for settings and saved lists, and for
-   Pictionary's game in progress; sessionStorage for Impostor Who's game in progress. This module lists what is
+   Pictionary's game in progress; sessionStorage for the other games in progress. This module lists what is
    stored per game, shows how much space it takes and clears it. Nothing is ever sent anywhere. */
 (function (global) {
   'use strict';
@@ -17,6 +17,18 @@
       { id: 'settings', label: 'Players & rules', desc: 'Player names and your last game options.', store: 'local', keys: ['pictionary:settings'] },
       { id: 'custom', label: 'Custom words', desc: 'Words you added yourself.', store: 'local', keys: ['pictionary:customWords'] },
       { id: 'look', label: 'Theme & sound', desc: 'Dark mode and sound choices.', store: 'local', keys: ['pictionary:theme', 'pictionary:sound'] }
+    ] },
+    { id: 'headsup', name: 'Heads-Up Guess', icon: '🙆', prefix: 'headsUp:', items: [
+      { id: 'game', label: 'Game in progress', desc: 'The unfinished game (this tab only).', store: 'session', keys: ['headsUp:game'] },
+      { id: 'settings', label: 'Players & rules', desc: 'Player names and your last game options.', store: 'local', keys: ['headsUp:settings'] },
+      { id: 'recent', label: 'Recently used words', desc: 'Used to avoid repeating words.', store: 'local', keys: ['headsUp:recent'] },
+      { id: 'look', label: 'Theme & sound', desc: 'Dark mode and sound choices.', store: 'local', keys: ['headsUp:theme', 'headsUp:sound'] }
+    ] },
+    { id: 'drawpass', name: 'Draw & Pass', icon: '🖍️', prefix: 'drawPass:', items: [
+      { id: 'game', label: 'Game in progress', desc: 'The unfinished game and its drawings (this tab only).', store: 'session', keys: ['drawPass:game'] },
+      { id: 'settings', label: 'Players & rules', desc: 'Player names and your last game options.', store: 'local', keys: ['drawPass:settings'] },
+      { id: 'recent', label: 'Recently used words', desc: 'Used to avoid repeating words.', store: 'local', keys: ['drawPass:recent'] },
+      { id: 'look', label: 'Theme & sound', desc: 'Dark mode and sound choices.', store: 'local', keys: ['drawPass:theme', 'drawPass:sound'] }
     ] }
   ];
 
