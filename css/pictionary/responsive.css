@@ -46,6 +46,21 @@
   .turn-hero { padding: 16px; }
 }
 
+/* Very short (phone sideways with a browser bar showing): tighten so the buttons stay on screen */
+@media (orientation: landscape) and (max-height: 320px) {
+  .draw-bar { padding: 2px 8px 6px; }
+  .draw-bar .icon-btn { width: 30px; height: 30px; }
+  .draw-bar .who { line-height: 1.05; }
+  .timer { font-size: 1.2rem; }
+  .draw-side, .toolbar { gap: 4px; }
+  .tool { height: 29px; }
+  .sizerow input[type="range"] { height: 22px; }
+  .size-preview { height: 22px; }
+  .color { flex-basis: 23px; }
+  .toolrow input[type="color"] { width: 26px; height: 26px; }
+  .actions .btn { min-height: 38px; line-height: 1.1; }
+}
+
 /* Large desktop: keep text comfortable */
 @media (min-width: 1100px) {
   .page { max-width: 760px; }

@@ -803,17 +803,30 @@
 
   function endGameToHome() {
     stopTimer();
+    setFullscreen(false);
     app.game = null; app.screen = 'home';
     GameStorage.clearGame(); app.saved = null;
     render();
   }
 
-  function toggleFullscreen() {
+  function isFullscreen() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+
+  /** Only works from a tap or key press. Browsers without it (e.g. iPhone Safari) are left as they are. */
+  function setFullscreen(on) {
     var d = document, el = d.documentElement;
+    if (on === isFullscreen()) return;
+    var f = on ? (el.requestFullscreen || el.webkitRequestFullscreen) : (d.exitFullscreen || d.webkitExitFullscreen);
+    if (!f) return;
     try {
-      if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
-      else { var f = el.requestFullscreen || el.webkitRequestFullscreen; if (f) f.call(el); }
+      var p = f.call(on ? el : d);
+      if (p && p.catch) p.catch(function () { /* refused: fullscreen is optional */ });
     } catch (e) { /* fullscreen is optional */ }
+  }
+  function toggleFullscreen() { setFullscreen(!isFullscreen()); }
+
+  /** Phones and tablets: hide the browser and system bars so the drawing board gets the whole screen. */
+  function goFullscreenOnTouch() {
+    if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) setFullscreen(true);
   }
 
   /* ================================================================== actions */
@@ -913,6 +926,7 @@
     toPass: function () { if (Game.toPass(app.game)) commit(); },
     ready: function () {
       if (!app.game) return;
+      goFullscreenOnTouch();
       if (app.game.phase === 'intro') Game.toPass(app.game);
       if (app.game.phase !== 'pass') return;
       if (!Game.ready(app.game, app.custom)) { toast('No words match these settings. Change the difficulty or categories.'); return; }
@@ -920,9 +934,10 @@
       commit();
     },
     chooseWord: function (el) {
+      goFullscreenOnTouch(); // again, in case it was swiped away
       if (app.game && Game.chooseWord(app.game, +el.getAttribute('data-i'))) { Sound.play('click'); commit(); }
     },
-    startDraw: function () { if (Game.startDrawing(app.game)) commit(); },
+    startDraw: function (el) { if (el) goFullscreenOnTouch(); if (Game.startDrawing(app.game)) commit(); },
     found: function () { endTurn('found'); },
     skip: function () { endTurn('skip'); },
     timeup: function () { endTurn('timeup'); },
@@ -943,7 +958,7 @@
         onOk: endGameToHome, onCancel: release });
     },
     playAgain: function () { app.game = null; app.screen = 'setup'; render(); },
-    goHome: function () { app.game = null; app.screen = 'home'; render(); },
+    goHome: function () { setFullscreen(false); app.game = null; app.screen = 'home'; render(); },
 
     /* ---- drawing tools ---- */
     pause: function () { if (app.game && app.game.settings.allowPause) setPaused(!app.ui.paused); },
