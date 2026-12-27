@@ -12,17 +12,21 @@
 
 /* Short landscape screens (phones turned sideways): drawing board gets the width, controls move to a side rail */
 @media (orientation: landscape) and (max-height: 520px) {
-  .draw { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto 1fr; gap: 6px; }
-  .draw-bar { grid-column: 1 / 3; padding: 4px 8px; }
+  .draw { display: grid; grid-template-columns: minmax(0, 1fr) 250px; grid-template-rows: auto auto auto minmax(0, 1fr); gap: 6px; }
+  .draw-bar { grid-column: 1 / 3; grid-row: 1; padding: 4px 8px; }
   .draw-bar .icon-btn { width: 36px; height: 36px; }
   .timer { font-size: 1.5rem; padding: 0 10px; }
-  .canvas-wrap { grid-column: 1; grid-row: 2; }
-  .draw-side { grid-column: 2; grid-row: 2; display: flex; flex-direction: column; gap: 6px; width: 200px; min-height: 0; }
+  .challenge-pill { grid-column: 1; grid-row: 2; }
+  .hint-bar { grid-column: 1; grid-row: 3; }
+  .canvas-wrap { grid-column: 1; grid-row: 4; min-height: 0; }
+  .draw-side { grid-column: 2; grid-row: 2 / 5; display: flex; flex-direction: column; gap: 6px; min-height: 0; overflow-y: auto; padding: 3px; }
   .toolrow { flex-wrap: wrap; gap: 5px; }
-  .tool { flex: 0 0 38px; height: 38px; font-size: 1.05rem; }
+  .tool { flex: 0 0 34px; height: 34px; font-size: 1rem; }
   .color { flex: 0 0 26px; }
-  .actions { grid-template-columns: 1fr; margin-top: auto; }
-  .actions .btn { min-height: 44px; }
+  .sizerow input[type="range"] { height: 28px; }
+  .size-preview { height: 36px; }
+  .actions { margin-top: auto; }
+  .actions .btn { min-height: 44px; font-size: .82rem; }
   .pass-screen { padding: 14px; gap: 10px; }
   .turn-hero { padding: 16px; }
 }

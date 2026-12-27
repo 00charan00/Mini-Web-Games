@@ -974,3 +974,22 @@ p { margin: 0; }
 .overlay-inner { overflow: visible; max-width: 100%; }
 .count.word { padding-inline: 0.2em; }
 .pill, .chip-btn, .btn { line-height: 1.3; }
+
+/* ------------------------------------------------------------ long names */
+.vote-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.vote-card { min-width: 0; }
+.pname, .turn-name, .bar-name, .vname { white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
+.big-name > span, .front-sub, .menu-item > span { min-width: 0; overflow-wrap: anywhere; }
+/* In a column, the base `flex: 1` would squash the guess box. */
+.input.big { flex: none; }
+
+/* ------------------------------------------------------------ phones held sideways */
+/* Too short for a fixed header and footer: the whole screen scrolls instead. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .screen { overflow-y: auto; }
+  .screen > * { flex-shrink: 0; }
+  .screen-body, .screen-body.center { flex: 1 0 auto; min-height: auto; overflow: visible; }
+  .flip-card { width: 280px; max-width: 100%; height: 250px; min-height: 250px; margin: 10px auto; }
+}
+.screen { overflow-wrap: anywhere; }
+.screen-footer .btn { min-width: 0; }

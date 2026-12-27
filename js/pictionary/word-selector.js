@@ -104,7 +104,31 @@
     return { text: w.text, categoryName: w.categoryName, difficulty: d, recycled: recycled };
   }
 
+  /**
+   * Offers up to `count` different words for the artist to choose from. `used` is left untouched:
+   * only the chosen word is marked as used (see markUsed).
+   */
+  function options(settings, custom, used, count) {
+    var seen = used.slice(), out = [], texts = {}, tries;
+    for (tries = 0; out.length < count && tries < count * 5; tries++) {
+      var w = pick(settings, custom, seen);
+      if (!w) break;
+      if (texts[w.text]) continue;
+      texts[w.text] = true;
+      out.push(w);
+    }
+    return out;
+  }
+
+  /** Marks a chosen option as used, restarting the list first when it came from a recycled pool. */
+  function markUsed(used, word) {
+    if (word.recycled) used.length = 0;
+    used.push(keyOf(word.text));
+  }
+
   global.WordSelector = {
+    options: options,
+    markUsed: markUsed,
     DIFFS: DIFFS,
     isDrawable: isDrawable,
     check: check,

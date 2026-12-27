@@ -3,8 +3,8 @@
    delegated listener that dispatches data-action="..." to the `actions` map. After changing the game state
    call commit(), which saves it (without any secret word) and re-renders.
 
-   Privacy: the secret word is only ever put in the DOM inside [data-secret] nodes on the reveal screen, and
-   wiped when the countdown ends, the screen is left, or the app goes to the background. The drawing,
+   Privacy: the secret word is only ever put in the DOM inside [data-secret] nodes on the word choice and reveal screens,
+   and wiped when the countdown ends, the screen is left, or the app goes to the background. The drawing,
    pick and scoreboard screens never contain it. */
 (function () {
   'use strict';
@@ -15,7 +15,7 @@
     ['#111111', 'Black'], ['#ffffff', 'White'], ['#e63946', 'Red'], ['#1d4ed8', 'Blue'], ['#16a34a', 'Green'],
     ['#facc15', 'Yellow'], ['#f97316', 'Orange'], ['#7c3aed', 'Purple'], ['#ec4899', 'Pink'], ['#8b5a2b', 'Brown']
   ];
-    var SIZES = [3, 6, 12, 22];
+    var SIZE_RANGE = [1, 40];
   var PRESETS = { rounds: [1, 2, 3, 5], duration: [30, 45, 60, 90] };
   var LIMITS = {
     rounds: [1, 30], duration: [10, 600], points: [1, 1000], noFindPoints: [0, 1000],
@@ -24,8 +24,8 @@
   var DIFF_LABEL = { easy: 'Easy', medium: 'Medium', hard: 'Hard', mixed: 'Mixed' };
   var MODE_DETAIL = [
     { id: 'classic', icon: '🎨', name: 'Classic', tag: 'Everyone for themselves',
-      about: 'There are no teams. Players take turns drawing in a random chain. The artist sees a secret word and draws it while everybody else shouts guesses. Faster guesses are worth more.',
-      how: ['The game announces who draws. They take the device and tap “I’m Ready” to see the word.', 'They draw before the timer runs out. No talking, letters, numbers or gestures.', 'The moment someone guesses it, the artist taps “Someone got it!” and picks who.', 'The finder earns points (more the quicker they were). The artist LOSES some points.', 'If nobody finds it before time runs out, the artist EARNS points and the guessers lose nothing.', 'Everyone draws once per round, in a new random order each round.'],
+      about: 'There are no teams. Players take turns drawing in a random chain. The artist picks one of three secret words and draws it while everybody else shouts guesses. Faster guesses are worth more.',
+      how: ['The game announces who draws. They take the device, tap “I’m Ready” and pick one of three words.', 'They draw before the timer runs out. No talking, letters, numbers or gestures.', 'The moment someone guesses it, the artist taps “Someone got it!” and picks who.', 'The finder earns points (more the quicker they were). The artist LOSES some points.', 'If nobody finds it before time runs out, the artist EARNS points and the guessers lose nothing.', 'Everyone draws once per round, in a new random order each round.'],
       uses: 'Rounds, drawing time, difficulty, categories, points for a find, artist penalty %, points when nobody finds it, skip penalty, difficulty multiplier, win target.',
       best: '3 to 12 players. A great pick for a mixed group.' },
     { id: 'challenge', icon: '🔥', name: 'Challenge', tag: 'Add-on: draw with a twist',
@@ -83,6 +83,7 @@
     screen: 'home',
     settings: Game.defaultSettings(),
     custom: [],
+    brush: 6, // line thickness, kept from one turn to the next
     game: null,
     saved: null,
     ui: freshUi(),
@@ -110,7 +111,7 @@
   }
 
   function isTyping(el) {
-    return !!el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.type !== 'color';
+    return !!el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.type !== 'color' && el.type !== 'range';
   }
 
   function setTheme(t) {
@@ -380,16 +381,29 @@
     ];
   }
 
-  function viewHowto() {
-    return '<div class="page">' + topbar('How to play', 'home') +
-      '<div class="card"><h3>Each turn</h3><ol class="steps">' +
+  function turnRulesHtml() {
+    return '<div class="card"><h3>Each turn</h3><ol class="steps">' +
       '<li>The screen announces which player draws. Turns follow a random chain: everyone draws once per round.</li>' +
       '<li>The <b>artist</b> takes the device. Make sure <b>nobody else can see the screen</b>, then tap “I’m Ready”.</li>' +
-      '<li>The secret word shows for a few seconds, then hides itself. Memorise it!</li>' +
+      '<li>Pick one of the three words offered.</li>' +
+      '<li>Your word shows for a few seconds, then hides itself. Memorise it!</li>' +
       '<li>Draw it on the board before the timer runs out. Everybody else shouts guesses.</li>' +
       '<li>When someone guesses it, tap <b>Someone got it!</b> and pick who. If time runs out, tap <b>Time’s Up</b>.</li>' +
       '<li>Points are added, then the device passes to the next artist.</li></ol></div>' +
-      '<div class="card"><h3>Artist rules</h3><ul class="rules"><li>No talking or sounds.</li><li>No letters, numbers or spelling.</li><li>No gestures or pointing to hint at the word.</li><li>Only draw!</li></ul></div>' +
+      '<div class="card"><h3>Artist rules</h3><ul class="rules"><li>No talking or sounds.</li><li>No letters, numbers or spelling.</li><li>No gestures or pointing to hint at the word.</li><li>Only draw!</li></ul></div>';
+  }
+
+  /** Shown whenever a new game starts, with the rules actually in effect for that game. */
+  function viewRules(g) {
+    var rows = ruleRows(g.settings).map(function (r) { return '<div class="row between" style="padding:6px 0;border-bottom:1px dashed var(--border)"><span class="muted">' + r[0] + '</span><b style="text-align:right">' + r[1] + '</b></div>'; }).join('');
+    return '<div class="page"><div class="topbar"><h2>Rules for this game</h2></div>' + turnRulesHtml() +
+      '<div class="card"><h3>This game</h3>' + rows + '</div>' +
+      '<div class="footer-bar"><button class="btn ghost" data-action="quit">Quit</button>' +
+      '<button class="btn primary big" data-action="hideRules">Start playing →</button></div></div>';
+  }
+
+  function viewHowto() {
+    return '<div class="page">' + topbar('How to play', 'home') + turnRulesHtml() +
       '<div class="card"><h3>Scoring</h3><p class="hint" style="margin-bottom:8px">Every rule below is adjustable in Game options. <a href="#" data-action="openModes" data-from="howto" style="color:var(--primary);font-weight:800">See full details</a>.</p><ul class="rules">' +
       '<li><b>Someone finds it:</b> the finder earns points. The quicker the guess, the more points. The artist loses some points.</li>' +
       '<li><b>Nobody finds it:</b> the artist earns points. The guessers lose nothing.</li>' +
@@ -454,7 +468,7 @@
       '<div class="big-emoji">🎨</div><h1>' + esc(pl.name) + ', you draw!</h1>' +
       '<span class="pill">Everyone else: get ready to guess</span>' +
       (t.challenge ? '<span class="pill">🔥 Challenge turn</span>' : '') +
-      '<p class="note">📱 Pass the device to ' + esc(pl.name) + ' and make sure nobody else can see the screen. The word appears when they tap the button.</p></div>' +
+      '<p class="note">📱 Pass the device to ' + esc(pl.name) + ' and make sure nobody else can see the screen. Three words to choose from appear when they tap the button.</p></div>' +
       '<button class="btn primary big block" data-action="ready">I’m Ready</button>' +
       '<div class="row" style="width:100%"><button class="btn grow" data-action="showScores">📊 Scores</button><button class="btn ghost grow" data-action="quit">Quit game</button></div></div>';
   }
@@ -463,7 +477,7 @@
     var pl = g.players[g.turn.drawer];
     return '<div class="pass-screen" ' + teamStyle(pl) + '><div class="big-emoji">📱</div>' +
       '<h1>Pass the device to ' + esc(pl.name) + '</h1>' +
-      '<p class="note">🙈 Make sure nobody else can see the screen. The secret word appears right after you tap the button.</p>' +
+      '<p class="note">🙈 Make sure nobody else can see the screen. Your word choices appear right after you tap the button.</p>' +
       '<button class="btn big" data-action="ready">I’m Ready</button></div>';
   }
 
@@ -472,6 +486,17 @@
     if (!c) return '';
     var extra = t.challenge === 'onecolor' ? ' Your colour is locked in.' : '';
     return '<div class="challenge-banner"><span class="ic">' + c.icon + '</span><span>Challenge: ' + esc(c.text) + extra + '</span></div>';
+  }
+
+  function viewChoose(g) {
+    var btns = (g.turn.options || []).map(function (w, i) {
+      return '<button class="btn big block" data-action="chooseWord" data-i="' + i + '"><span data-secret>' + esc(w.text) +
+        '<small style="display:block;font-size:.8rem;opacity:.7">' + esc(w.categoryName) + ' · ' + esc(DIFF_LABEL[w.difficulty]) + '</small></span></button>';
+    }).join('');
+    return '<div class="page center"><div class="card" style="width:100%;text-align:center"><h2>Pick your word</h2>' +
+      '<p class="hint">Only ' + esc(g.players[g.turn.drawer].name) + ' should look. Choose the one you want to draw.</p></div>' +
+      challengeBanner(g.turn) +
+      '<div class="stack" style="width:100%">' + btns + '</div></div>';
   }
 
   function viewReveal(g) {
@@ -511,9 +536,10 @@
       '<button class="tool" data-action="tool" data-v="rect" aria-label="Rectangle">▭</button>' +
       '<button class="tool" data-action="tool" data-v="ellipse" aria-label="Circle">◯</button>' +
       '<button class="tool" data-action="tool" data-v="triangle" aria-label="Triangle">△</button>' : '') +
-      '<button class="tool" data-action="cycleSize" aria-label="Brush size: tap to change"><span class="dot" id="sizeDot" style="width:8px;height:8px"></span></button>' +
       (st.allowUndo ? '<button class="tool" data-action="undo" aria-label="Undo">↶</button><button class="tool" data-action="redo" aria-label="Redo">↷</button>' : '') +
       '<button class="tool" data-action="clear" aria-label="Clear canvas">🗑️</button>' + fs + '</div>' +
+      '<div class="sizerow"><input type="range" id="sizeRange" min="' + SIZE_RANGE[0] + '" max="' + SIZE_RANGE[1] + '" value="' + app.brush + '" data-bind="penSize" aria-label="Line thickness">' +
+      '<span class="size-preview"><span class="dot" id="sizeDot"></span></span></div>' +
       '<div class="toolrow colorrow">' + colors + '<input type="color" value="#111111" data-bind="penColor" aria-label="Custom colour"></div></div>' +
       '<div class="actions" style="grid-template-columns:' + (st.allowSkip ? '2fr 1fr 1fr' : '2fr 1fr') + '"><button class="btn ok" data-action="found">✅ Someone got it!</button>' +
       (st.allowSkip ? '<button class="btn" data-action="skip">⏭ Skip Word</button>' : '') + '<button class="btn danger" data-action="timeup">⏰ Time’s Up</button></div></div></div>';
@@ -588,8 +614,8 @@
 
   var VIEWS = {
     home: viewHome, players: viewPlayers, setup: viewSetup, howto: viewHowto,
-    settings: viewSettings, words: viewWords, scores: viewScores, modes: viewModes,
-    intro: viewIntro, pass: viewPass, reveal: viewReveal, draw: viewDraw, pick: viewPick, result: viewResult, over: viewOver
+    settings: viewSettings, words: viewWords, rules: viewRules, scores: viewScores, modes: viewModes,
+    intro: viewIntro, pass: viewPass, choose: viewChoose, reveal: viewReveal, draw: viewDraw, pick: viewPick, result: viewResult, over: viewOver
   };
   var MOUNTS = { reveal: mountReveal, draw: mountDraw, over: mountOver, words: mountWords };
 
@@ -622,7 +648,7 @@
 
   function leave(key) {
     if (!key) return;
-    if (key === 'reveal') wipeSecrets();
+    if (key === 'choose' || key === 'reveal') wipeSecrets();
     if (key === 'reveal' || key === 'draw') stopTimer();
     if (key === 'draw') {
       if (app.board) { app.board.destroy(); app.board = null; }
@@ -678,6 +704,7 @@
       onChange: syncToolbar,
       onBlocked: function () { toast('One continuous line! Undo to start over.'); }
     });
+    app.board.setSize(app.brush);
     if (t.challenge === 'nolift') app.board.setSingleStroke(true);
     if (t.challenge === 'onecolor' && t.challengeColor) {
       app.board.lockColor(t.challengeColor);
@@ -732,8 +759,9 @@
     if (!tb || !app.board) return;
     var st = app.board.state();
     U.$$('[data-action="tool"]', tb).forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === st.tool); });
-    var dot = $('#sizeDot'), di = Math.max(0, SIZES.indexOf(st.size));
-    if (dot) { dot.style.width = dot.style.height = [4, 8, 14, 22][di] + 'px'; }
+    var dot = $('#sizeDot'), range = $('#sizeRange');
+    if (dot) { dot.style.width = dot.style.height = Math.max(2, st.size) + 'px'; }
+    if (range) range.value = st.size;
     U.$$('[data-action="color"]', tb).forEach(function (b) { b.classList.toggle('on', st.tool !== 'eraser' && b.getAttribute('data-v') === st.color); });
     var u = $('[data-action="undo"]', tb), r = $('[data-action="redo"]', tb);
     if (u) u.disabled = !app.board.canUndo();
@@ -879,9 +907,10 @@
       var c = WordSelector.check(app.settings, app.custom);
       if (!c.ok) { toast(c.message); return; }
       app.game = Game.create(app.settings); app.saved = null;
-      app.screen = 'game'; app.ui = freshUi();
+      app.screen = 'rules'; app.ui = freshUi();
       commit();
     },
+    hideRules: function () { app.screen = 'game'; render(); },
 
     /* ---- turn flow ---- */
     toPass: function () { if (Game.toPass(app.game)) commit(); },
@@ -892,6 +921,9 @@
       if (!Game.ready(app.game, app.custom)) { toast('No words match these settings. Change the difficulty or categories.'); return; }
       Sound.play('click');
       commit();
+    },
+    chooseWord: function (el) {
+      if (app.game && Game.chooseWord(app.game, +el.getAttribute('data-i'))) { Sound.play('click'); commit(); }
     },
     startDraw: function () { if (Game.startDrawing(app.game)) commit(); },
     found: function () { endTurn('found'); },
@@ -913,18 +945,13 @@
       confirmBox({ title: 'Quit this game?', text: 'Scores and progress will be lost.', ok: 'Quit game', cancel: 'Keep playing', danger: true,
         onOk: endGameToHome, onCancel: release });
     },
-    rematch: function () { Game.rematch(app.game); app.ui = freshUi(); commit(); },
+    rematch: function () { Game.rematch(app.game); app.screen = 'rules'; app.ui = freshUi(); commit(); },
     playAgain: function () { app.game = null; app.screen = 'setup'; render(); },
     goHome: function () { app.game = null; app.screen = 'home'; render(); },
 
     /* ---- drawing tools ---- */
     pause: function () { if (app.game && app.game.settings.allowPause) setPaused(!app.ui.paused); },
     tool: function (el) { if (app.board) { app.board.setTool(el.getAttribute('data-v')); syncToolbar(); } },
-    cycleSize: function () {
-      if (!app.board) return;
-      var i = SIZES.indexOf(app.board.state().size);
-      app.board.setSize(SIZES[(i + 1) % SIZES.length]); syncToolbar();
-    },
     color: function (el) {
       if (!app.board) return;
       app.board.setColor(el.getAttribute('data-v')); keepShapeTool(); syncToolbar();
@@ -1014,6 +1041,9 @@
       var key = el.getAttribute('data-key'), lim = LIMITS[key], n = parseInt(el.value, 10);
       if (!isNaN(n) && n >= lim[0] && n <= lim[1]) { s[key] = n; saveSettings(); }
       if (final) { if (isNaN(n)) n = s[key]; s[key] = U.clamp(n, lim[0], lim[1]); saveSettings(); render(); }
+    } else if (b === 'penSize') {
+      app.brush = U.toInt(el.value, 6, SIZE_RANGE[0], SIZE_RANGE[1]);
+      if (app.board) { app.board.setSize(app.brush); syncToolbar(); }
     } else if (b === 'penColor') {
       if (app.board) { app.board.setColor(el.value); keepShapeTool(); syncToolbar(); }
     } else if (b === 'wordCat' && final) {
@@ -1054,7 +1084,8 @@
 
   // Going to the background: hide any visible secret and pause the clock.
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden) return;
+    // The word choices are redrawn on return; a revealed word stays hidden.
+    if (!document.hidden) { if (app.shown === 'choose') render(); return; }
     wipeSecrets();
     if (app.shown === 'draw' && app.game && app.game.settings.allowPause) setPaused(true);
   });

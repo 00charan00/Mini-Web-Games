@@ -138,7 +138,7 @@ Nothing leaves the device. There's no analytics, no tracking and no network requ
 
 # Pictionary
 
-Individual play, no teams. Players take turns drawing a secret word on one shared device, in a random chain (everyone draws
+Individual play, no teams. Players take turns picking one of three secret words and drawing it on one shared device, in a random chain (everyone draws
 once per round, in a fresh random order each round). Everyone else guesses.
 
 **Scoring:** when someone finds the word, the artist taps *Someone got it!* and picks who. The finder earns points (40–100%
@@ -160,8 +160,8 @@ Custom words (stored in LocalStorage) are merged in at pick time only.
 
 ## Secret-word privacy (Pictionary)
 
-The word is only in the DOM on the reveal screen and is wiped when the countdown ends, the screen changes,
-or the tab goes to the background. It is never written to LocalStorage mid-turn (used words are stored as hashes).
+The words are only in the DOM on the word choice and reveal screens and are wiped when the countdown ends, the screen changes,
+or the tab goes to the background. They are never written to LocalStorage mid-turn (used words are stored as hashes).
 After a refresh mid-turn the game resumes at the turn announcement with a fresh word.
 
 ## Shortcuts

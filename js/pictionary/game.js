@@ -1,18 +1,18 @@
 /* Pictionary rules engine: plain JSON state, no DOM.
    Individual play: every player has a score. Each turn one player draws and everybody else guesses.
-   state.phase:  intro -> pass -> reveal -> draw -> (pick ->) result -> next turn's intro ... -> over
+   state.phase:  intro -> pass -> choose -> reveal -> draw -> (pick ->) result -> next turn's intro ... -> over
    Every transition checks the current phase first and returns false when it is wrong, so repeated
    clicks can never score a turn twice.
 
-   PRIVACY: the secret word lives in state.turn.word only between "reveal" and "result". serialize()
+   PRIVACY: the secret word lives in state.turn.word only between "choose" and "result". serialize()
    never writes it to storage during those phases. "Used" words are remembered as hashes. */
 (function (global) {
   'use strict';
 
   var MAX_PLAYERS = 12, MIN_PLAYERS = 2;
   var COLORS = ['#ef476f', '#118ab2', '#06b57f', '#f4b400', '#8e5cf5', '#ff7a3d', '#14b8a6', '#ec4899', '#84cc16', '#3b82f6', '#a16207', '#64748b'];
-  var PHASES = ['intro', 'pass', 'reveal', 'draw', 'pick', 'result', 'over'];
-  var SECRET_PHASES = ['pass', 'reveal', 'draw', 'pick']; // never restored mid-turn
+  var PHASES = ['intro', 'pass', 'choose', 'reveal', 'draw', 'pick', 'result', 'over'];
+  var SECRET_PHASES = ['pass', 'choose', 'reveal', 'draw', 'pick']; // never restored mid-turn
   var DIFFICULTIES = ['easy', 'medium', 'hard', 'mixed'];
   var ONE_COLORS = ['#e63946', '#1d4ed8', '#16a34a', '#7c3aed', '#ea580c', '#111111'];
 
@@ -141,14 +141,25 @@
     return true;
   }
 
-  /** "I'm ready": choose the secret word and move to the reveal screen. */
+  /** "I'm ready": offer the artist three words to choose from. */
   function ready(st, custom) {
     if (st.phase !== 'pass') return false;
-    var t = st.turn;
-    var w = global.WordSelector.pick(st.settings, custom, st.settings.avoidRepeats ? st.used : []);
+    var opts = global.WordSelector.options(st.settings, custom, st.settings.avoidRepeats ? st.used : [], 3);
+    if (!opts.length) return false;
+    st.turn.options = opts;
+    st.phase = 'choose';
+    return true;
+  }
+
+  /** The artist picks one of the offered words and moves to the reveal screen. */
+  function chooseWord(st, i) {
+    if (st.phase !== 'choose') return false;
+    var t = st.turn, w = t.options && t.options[i];
     if (!w) return false;
     if (w.recycled) st.recycled = true;
+    if (st.settings.avoidRepeats) global.WordSelector.markUsed(st.used, w);
     t.word = w.text; t.category = w.categoryName; t.difficulty = w.difficulty;
+    t.options = null;
     st.phase = 'reveal';
     return true;
   }
@@ -236,7 +247,7 @@
 
   function serialize(st) {
     var copy = U.clone(st);
-    if (copy.turn && (copy.phase === 'intro' || SECRET_PHASES.indexOf(copy.phase) >= 0)) copy.turn.word = null;
+    if (copy.turn && (copy.phase === 'intro' || SECRET_PHASES.indexOf(copy.phase) >= 0)) { copy.turn.word = null; copy.turn.options = null; }
     return copy;
   }
 
@@ -275,7 +286,7 @@
     MAX_PLAYERS: MAX_PLAYERS, MIN_PLAYERS: MIN_PLAYERS, COLORS: COLORS, CHALLENGES: CHALLENGES,
     defaultSettings: defaultSettings, sanitizeSettings: sanitizeSettings,
     create: create, rematch: rematch,
-    toPass: toPass, ready: ready, startDrawing: startDrawing, finishTurn: finishTurn,
+    toPass: toPass, ready: ready, chooseWord: chooseWord, startDrawing: startDrawing, finishTurn: finishTurn,
     pickFinder: pickFinder, next: next,
     serialize: serialize, isValid: isValid, restore: restore, challengeOf: challengeOf
   };
