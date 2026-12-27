@@ -283,17 +283,15 @@
   }
 
   /**
-   * The current player doesn't know the word: pick a new one for everybody.
+   * The current player asks for another word: pick a new one for everybody.
    * The skipper gets the new word first, then the players who haven't looked
    * yet, then everyone who already saw the old word. Repeats until nobody skips.
-   * Impostors never know the word, so they can't skip (returns 'impostor').
-   * Returns the new word, 'impostor', or null if not allowed.
+   * Impostors can skip too: refusing them would give their role away.
+   * Returns the new word, or null if not allowed.
    */
   function skipWord(state, playerId, recentKeys) {
     if (state.phase !== 'reveal' || currentRevealId(state) !== playerId) return null;
-    var p = player(state, playerId);
-    if (!p) return null;
-    if (p.role === 'impostor') return 'impostor';
+    if (!player(state, playerId)) return null;
     var avoid = (recentKeys || []).concat(state.usedKeys || []);
     var word = pickWord(state.settings.category, state.settings.difficulty, avoid);
     // pickWord falls back to old words only when the pool is exhausted; never repeat the current one.

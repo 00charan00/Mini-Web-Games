@@ -43,6 +43,7 @@ The scripts are plain IIFEs that load in a fixed order from `index.html` and com
 ## Privacy invariants (don't break these)
 
 - A player's secret is only put into the DOM (in `[data-secret]` nodes) while its owner holds the card open. It is wiped when the card closes, when a screen exits, and when the app goes to the background.
+- Nothing the whole room can hear, feel or read may depend on a role: reveal sound and vibration, word skipping and the "player left" dialog are identical for crew and impostors.
 - Because transient reveal/vote state is never persisted, a refresh always lands on a face-down or "pass the phone" screen.
 - No network requests after load: no analytics, CDNs or external fonts.
 

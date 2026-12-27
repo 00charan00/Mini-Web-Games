@@ -6,6 +6,9 @@
    Privacy rules enforced here:
    - A secret is only written into the DOM while its owner holds the card
      open, and is wiped as soon as the card is hidden.
+   - Nothing the room can hear, feel or read depends on a player's role: the
+     reveal sound and vibration, skipping a word and removing a player are
+     the same for the crew and the impostors.
    - Transient UI state (card open, vote selection) is never persisted, so
      a refresh always lands on a "face-down" / "pass the phone" screen.
    ========================================================================= */
@@ -167,10 +170,6 @@
       error: function () { tone(150, 0, 0.22, { type: 'sawtooth', vol: 0.06 }); },
       flip: function () { tone(280, 0, 0.18, { type: 'sine', vol: 0.09, to: 820 }); },
       reveal: function () { seq([523, 659, 784], 0.07, { type: 'triangle', vol: 0.08, dur: 0.3 }); },
-      impostor: function () {
-        tone(220, 0, 0.6, { type: 'sawtooth', vol: 0.06, to: 98 });
-        tone(233, 0.04, 0.6, { type: 'square', vol: 0.03, to: 104 });
-      },
       next: function () { tone(480, 0, 0.07, { type: 'sine', vol: 0.08 }); tone(720, 0.07, 0.09, { type: 'sine', vol: 0.08 }); },
       tick: function () { tone(880, 0, 0.09, { type: 'square', vol: 0.05 }); },
       go: function () { seq([523, 784, 1046], 0.05, { type: 'triangle', vol: 0.1, dur: 0.4 }); },
@@ -679,9 +678,7 @@
     var skips = g.skips || [];
     var skipNote = '';
     if (skips.length) {
-      skipNote = '<div class="banner warn">🔄 <b>New word!</b> ' + skips.map(function (sid) {
-        return sid === id ? '<b>You</b> skipped' : '<b>' + esc(nameOf(sid)) + '</b> skipped';
-      }).join(', ') + ' the previous word.</div>';
+      skipNote = '<div class="banner warn">🔄 <b>New word!</b> The previous word was skipped.</div>';
     }
 
     if (app.ui.handoff !== id) {
@@ -773,8 +770,8 @@
       back.classList.toggle('is-impostor', !!secret.impostor);
       card.classList.add('revealed');
       Sound.play('flip');
-      setTimeout(function () { if (app.ui.revealed) Sound.play(secret.impostor ? 'impostor' : 'reveal'); }, 220);
-      buzz(secret.impostor ? [30, 40, 30] : 20);
+      setTimeout(function () { if (app.ui.revealed) Sound.play('reveal'); }, 220); // same for every role: the room can hear it
+      buzz(20);
       if (!app.ui.revealedOnce) {
         app.ui.revealedOnce = true;
         var btn = $s('#reveal-next');
@@ -893,9 +890,20 @@
     return Math.floor(sec / 60) + ':' + ('0' + (sec % 60)).slice(-2);
   }
 
-  /* A short per-turn limit (voting, last-chance guess). Kept outside app.ui so resetting that never orphans it. */
+  /* A short per-turn limit (clue, vote, last-chance guess). It stands still while a menu is open or the app is in
+     the background. Kept outside app.ui so resetting that never orphans it. */
   var VOTE_SECONDS = 10;
   var count = null;
+
+  function countdownHeld() { return document.hidden || modalOpen(); }
+
+  /** Uses up the time since the last call, unless the clock is held. */
+  function advanceCountdown() {
+    var now = Date.now();
+    // Capped: a phone that freezes the page without warning shouldn't cost anyone their turn.
+    if (!countdownHeld()) count.left = Math.max(0, count.left - Math.min(1000, Math.max(0, now - count.last)));
+    count.last = now;
+  }
 
   function stopCountdown() {
     if (count) clearInterval(count.interval);
@@ -905,7 +913,7 @@
   function paintCountdown() {
     var box = $s('#countdown');
     if (!box || !count) return;
-    var left = Math.max(0, (count.end - Date.now()) / 1000);
+    var left = count.left / 1000;
     $('span', box).textContent = fmtTime(left);
     $('i', box).style.width = (left / count.total * 100) + '%';
     box.classList.toggle('urgent', left <= 5);
@@ -916,9 +924,11 @@
     if (!count || count.key !== key) {
       stopCountdown();
       var lastWhole = seconds;
-      count = { key: key, total: seconds, end: Date.now() + seconds * 1000 };
+      count = { key: key, total: seconds, left: seconds * 1000, last: Date.now() };
       count.interval = setInterval(function () {
-        var left = (count.end - Date.now()) / 1000;
+        advanceCountdown();
+        if (countdownHeld()) return;
+        var left = count.left / 1000;
         var whole = Math.ceil(left);
         if (whole !== lastWhole) {
           lastWhole = whole;
@@ -1430,13 +1440,10 @@
     var g = app.game;
     var p = g && G.player(g, id);
     if (!p) return;
-    // Dry run on a copy to warn if this departure ends the game.
-    var sim = JSON.parse(JSON.stringify(g));
-    var ends = G.removePlayer(sim, id).ended;
+    // Always the same text: a warning only when it ends the game would expose the last impostor.
     openModal({
       title: 'Remove ' + esc(p.name) + '?',
-      body: '<p class="muted">' + esc(p.name) + ' will be removed from this game. Their role stays secret until the end.</p>' +
-        (ends ? '<div class="error-box" style="margin-top:12px">⚠️ This will end the game — there won\'t be enough players left for it to continue.</div>' : ''),
+      body: '<p class="muted">' + esc(p.name) + ' will be removed from this game. Depending on the roles, this may end the game right away.</p>',
       actions: [
         { label: 'Remove ' + esc(p.name), action: 'do-leave', variant: 'btn-danger', data: { player: id } },
         { label: 'Cancel', action: 'close-modal' }
@@ -1563,11 +1570,6 @@
       if (!g || g.phase !== 'reveal' || !app.ui.revealedOnce || app.ui.busy) return;
       if (el.dataset.player !== G.currentRevealId(g)) return;
       var res = G.skipWord(g, el.dataset.player, Store.getRecentWords());
-      if (res === 'impostor') {
-        Sound.play('error');
-        toast('🕵️ Impostors don\'t need the word — just bluff!', 'error');
-        return;
-      }
       if (!res) return;
       Store.pushRecentWord(g.wordKey);
       app.ui.busy = true;
@@ -1807,6 +1809,7 @@
   // Hide an open card the moment the app goes to the background.
   document.addEventListener('visibilitychange', function () {
     if (document.hidden && app.ui.revealed) setRevealed(false);
+    if (count) count.last = Date.now(); // time spent away doesn't count
   });
 
   // Browsers only allow audio after a user gesture.
