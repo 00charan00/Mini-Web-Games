@@ -18,15 +18,15 @@
     var SIZE_RANGE = [1, 40];
   var PRESETS = { rounds: [1, 2, 3, 5], duration: [30, 45, 60, 90] };
   var LIMITS = {
-    rounds: [1, 30], duration: [10, 600], points: [1, 1000], noFindPoints: [0, 1000],
+    rounds: [1, 30], duration: [10, 600], points: [1, 1000], noFindPenalty: [0, 1000],
     skipPenalty: [0, 1000], winTarget: [0, 10000]
   };
   var DIFF_LABEL = { easy: 'Easy', medium: 'Medium', hard: 'Hard', mixed: 'Mixed' };
   var MODE_DETAIL = [
     { id: 'classic', icon: '🎨', name: 'Classic', tag: 'Everyone for themselves',
       about: 'There are no teams. Players take turns drawing in a random chain. The artist picks one of three secret words and draws it while everybody else shouts guesses. Faster guesses are worth more.',
-      how: ['The game announces who draws. They take the device, tap “I’m Ready” and pick one of three words.', 'They draw before the timer runs out. No talking, letters, numbers or gestures.', 'The moment someone guesses it, the artist taps “Someone got it!” and picks who.', 'The finder earns points (more the quicker they were). The artist LOSES some points.', 'If nobody finds it before time runs out, the artist EARNS points and the guessers lose nothing.', 'Everyone draws once per round, in a new random order each round.'],
-      uses: 'Rounds, drawing time, difficulty, categories, points for a find, artist penalty %, points when nobody finds it, skip penalty, difficulty multiplier, win target.',
+      how: ['The game announces who draws. They take the device, tap “I’m Ready” and pick one of three words.', 'They draw before the timer runs out. No talking, letters, numbers or gestures.', 'The moment someone guesses it, the artist taps “Someone got it!” and picks who.', 'The finder earns points (more the quicker they were). The artist loses nothing.', 'If nobody finds it before time runs out, the artist LOSES points.', 'Everyone draws once per round, in a new random order each round.'],
+      uses: 'Rounds, drawing time, difficulty, categories, points for a find, artist penalty when nobody finds it, skip penalty, difficulty multiplier, win target.',
       best: '3 to 12 players. A great pick for a mixed group.' },
     { id: 'challenge', icon: '🔥', name: 'Challenge', tag: 'Add-on: draw with a twist',
       about: 'An add-on that works with Classic. Turns can come with a drawing restriction that the artist sees on the reveal screen and everyone sees on the drawing screen. It never changes scoring.',
@@ -289,7 +289,7 @@
     var h = '<div class="page">' + topbar('Game options', 'players');
 
     h += '<div class="card"><div class="row between"><h3>Game rules</h3><button class="btn sm" data-action="openModes" data-from="setup">ℹ️ Details</button></div>' +
-      '<p class="hint" style="margin:6px 0">Individual play: one draws, everyone else guesses. Quick finders win points, the artist loses some. If nobody finds it, the artist earns points.</p>' +
+      '<p class="hint" style="margin:6px 0">Individual play: one draws, everyone else guesses. Quick finders win points. The artist loses points only when nobody finds the word.</p>' +
       toggleRow('challenge', '🔥 Challenge add-on', s.challenge, 'Random drawing restrictions.') + '</div>';
 
     h += '<div class="card stack"><div><h3>Rounds</h3><div class="hint" style="margin-bottom:6px">Every player draws once per round.</div>' + presetPicker('rounds', 'rounds') + '</div>' +
@@ -310,9 +310,7 @@
       (chk.ok ? chk.active + ' words available' + (chk.skipped ? ' (' + chk.skipped + ' too long to draw were skipped)' : '') : esc(chk.message)) + '</p></div></div>';
 
     var scoring = numField('Points for finding the word (max)', 'points', 'points', 'The finder gets 40–100% of this depending on how fast they were.') +
-      '<div><div class="t" style="font-weight:800;margin-bottom:6px">🎨 Artist loses (share of the finder’s points)</div>' +
-      chipRow('drawerPenaltyPct', [[0, 'None'], [25, '25%'], [50, '50%'], [100, '100%']], s.drawerPenaltyPct) + '</div>' +
-      numField('Artist earns when nobody finds it', 'noFindPoints', 'points', 'Finders lose nothing in this case.') +
+      numField('Artist loses when nobody finds it', 'noFindPenalty', 'points lost', '0 = none. The artist loses nothing when someone finds it.') +
       toggleRow('difficultyMultiplier', '⭐ Difficulty multiplier', s.difficultyMultiplier, 'Easy ×1, medium ×1.5, hard ×2.') +
       numField('Skip penalty (artist)', 'skipPenalty', 'points lost', '0 = none.') +
       numField('🏁 Win target (0 = play every round)', 'winTarget', 'points', 'The game ends after the round in which a player reaches it.');
@@ -369,8 +367,8 @@
       ['Difficulty', DIFF_LABEL[s.difficulty]],
       ['Categories', esc(categoryText())],
       ['Finder earns', Math.round(s.points * 0.4) + '–' + s.points + ' pts (faster = more)' + (s.difficultyMultiplier ? ' × difficulty' : '')],
-      ['Artist when found', s.drawerPenaltyPct ? '−' + s.drawerPenaltyPct + '% of the finder’s points' : 'No penalty'],
-      ['Nobody finds it', '+' + s.noFindPoints + ' pts to the artist'],
+      ['Artist when found', 'No penalty'],
+      ['Nobody finds it', s.noFindPenalty ? 'Artist loses ' + s.noFindPenalty + ' pts' : 'No penalty'],
       ['Skip word', !s.allowSkip ? 'Not allowed' : (s.skipPenalty ? '−' + s.skipPenalty + ' pts' : '0 pts')],
       ['Challenges', s.challenge ? s.challenges.length + ' types, ' + s.challengeChance + '% of turns' : 'Off'],
       ['Turn order', 'Random chain, everyone draws each round'],
@@ -405,8 +403,8 @@
   function viewHowto() {
     return '<div class="page">' + topbar('How to play', 'home') + turnRulesHtml() +
       '<div class="card"><h3>Scoring</h3><p class="hint" style="margin-bottom:8px">Every rule below is adjustable in Game options. <a href="#" data-action="openModes" data-from="howto" style="color:var(--primary);font-weight:800">See full details</a>.</p><ul class="rules">' +
-      '<li><b>Someone finds it:</b> the finder earns points. The quicker the guess, the more points. The artist loses some points.</li>' +
-      '<li><b>Nobody finds it:</b> the artist earns points. The guessers lose nothing.</li>' +
+      '<li><b>Someone finds it:</b> the finder earns points. The quicker the guess, the more points. The artist loses nothing.</li>' +
+      '<li><b>Nobody finds it:</b> the artist loses points. The guessers lose nothing.</li>' +
       '<li><b>Skip:</b> ends the turn with no winner. Optionally costs the artist points.</li>' +
       '<li><b>Win target:</b> optionally end the game early when a player reaches a score.</li>' +
       '<li><b>Challenge:</b> random restrictions such as one colour, eyes closed, or one unbroken line.</li></ul></div>' +
@@ -554,7 +552,7 @@
     }).join('');
     return '<div class="page center"><div class="card" style="width:100%;text-align:center">' +
       '<div class="big-emoji">🙋</div><h2>Who got it?</h2>' +
-      '<p class="muted" style="margin:6px 0">Found in ' + t.timeTaken + 's: the finder earns <b>+' + p.finder + '</b>' + (p.drawer ? ' and ' + esc(g.players[t.drawer].name) + ' loses <b>' + p.drawer + '</b>.' : '.') + '</p></div>' +
+      '<p class="muted" style="margin:6px 0">Found in ' + t.timeTaken + 's: the finder earns <b>+' + p.finder + '</b>.</p></div>' +
       '<div class="stack" style="width:100%">' + btns + '<button class="btn block" data-action="pickNone">Nobody actually got it</button></div></div>';
   }
 
@@ -877,7 +875,7 @@
       var key = el.getAttribute('data-key'), v = el.getAttribute('data-v'), s = app.settings;
       if (v === 'custom') { app.ui.custom[key] = true; render(); return; }
       app.ui.custom[key] = false;
-      if (['rounds', 'duration', 'revealSecs', 'challengeChance', 'drawerPenaltyPct'].indexOf(key) >= 0) v = parseInt(v, 10);
+      if (['rounds', 'duration', 'revealSecs', 'challengeChance'].indexOf(key) >= 0) v = parseInt(v, 10);
       s[key] = v;
       saveSettings(); render();
     },

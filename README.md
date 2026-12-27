@@ -142,8 +142,8 @@ Individual play, no teams. Players take turns picking one of three secret words 
 once per round, in a fresh random order each round). Everyone else guesses.
 
 **Scoring:** when someone finds the word, the artist taps *Someone got it!* and picks who. The finder earns points (40–100%
-of the base, the quicker the more) and the artist loses a share of them (default 50%). If nobody finds it before time runs
-out, the artist earns points (default 5) and nobody else loses anything. All of these are adjustable.
+of the base, the quicker the more) and the artist loses nothing. If nobody finds it before time runs
+out, the artist loses points (default 5) and nobody else loses anything. All of these are adjustable.
 
 Features: 2–12 players with custom names; configurable rounds, time, difficulty, categories and points; Challenge add-on;
 a full drawing board (pencil, eraser, sizes, palette, undo/redo, clear); pass-and-play privacy screens; custom words;

@@ -30,7 +30,7 @@
     return {
       playerCount: 4, players: players,
       rounds: 2, duration: 60, difficulty: 'mixed', categories: [],
-      points: 10, drawerPenaltyPct: 50, noFindPoints: 5, skipPenalty: 0, difficultyMultiplier: false, winTarget: 0,
+      points: 10, noFindPenalty: 5, skipPenalty: 0, difficultyMultiplier: false, winTarget: 0,
       customWords: true, challenge: false, revealSecs: 8,
       autoStart: true, allowSkip: true, allowPause: true, allowUndo: true, allowShapes: true, allowEraser: true,
       challenges: CHALLENGES.map(function (c) { return c.id; }), challengeChance: 100, avoidRepeats: true
@@ -49,8 +49,7 @@
     s.categories = Array.isArray(raw.categories)
       ? raw.categories.filter(function (c, i, a) { return typeof c === 'string' && a.indexOf(c) === i; }).slice(0, 40) : [];
     s.points = U.toInt(raw.points, d.points, 1, 1000);
-    s.drawerPenaltyPct = U.toInt(raw.drawerPenaltyPct, d.drawerPenaltyPct, 0, 100);
-    s.noFindPoints = U.toInt(raw.noFindPoints, d.noFindPoints, 0, 1000);
+    s.noFindPenalty = U.toInt(raw.noFindPenalty, d.noFindPenalty, 0, 1000);
     s.skipPenalty = U.toInt(raw.skipPenalty, 0, 0, 1000);
     s.difficultyMultiplier = !!raw.difficultyMultiplier;
     s.winTarget = U.toInt(raw.winTarget, 0, 0, 10000);
@@ -188,8 +187,8 @@
     t.outcome = outcome;
     var drawer = st.players[t.drawer];
     if (outcome === 'timeup') {
-      // nobody found it: the drawer is rewarded, nobody loses anything
-      t.drawerChange = st.settings.noFindPoints;
+      // nobody found it: the only case where the drawer loses points
+      t.drawerChange = -st.settings.noFindPenalty;
       drawer.stumped++;
     } else {
       t.drawerChange = -st.settings.skipPenalty;
@@ -206,7 +205,7 @@
     if (t.scored) return false;
     if (finderIdx === null || finderIdx === undefined) {
       t.scored = true; t.outcome = 'timeup';
-      t.drawerChange = st.settings.noFindPoints;
+      t.drawerChange = -st.settings.noFindPenalty;
       st.players[t.drawer].score += t.drawerChange;
       st.players[t.drawer].stumped++;
       settle(st);
@@ -215,7 +214,7 @@
     if (typeof finderIdx !== 'number' || finderIdx === t.drawer || !st.players[finderIdx]) return false;
     t.scored = true; t.outcome = 'found'; t.finder = finderIdx;
     var p = global.Scoring.points(st.settings, t.remaining, t.difficulty);
-    t.points = p.finder; t.drawerChange = -p.drawer;
+    t.points = p.finder; t.drawerChange = 0;
     st.players[finderIdx].score += p.finder;
     st.players[finderIdx].found++;
     st.players[t.drawer].score += t.drawerChange;

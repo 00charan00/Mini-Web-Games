@@ -6,7 +6,7 @@
 
   /**
    * A correct guess. The finder earns between 40% and 100% of the base points depending on how much time was
-   * left (the quicker the guess, the more points). The drawer loses drawerPenaltyPct% of what the finder won.
+   * left (the quicker the guess, the more points). The drawer neither gains nor loses.
    */
   function points(settings, remainingMs, difficulty) {
     var base = settings.points;
@@ -14,8 +14,7 @@
     var total = settings.duration * 1000;
     var frac = total > 0 ? U.clamp(remainingMs / total, 0, 1) : 0;
     var finder = Math.max(1, Math.round(base * (0.4 + 0.6 * frac)));
-    var drawer = Math.round(finder * settings.drawerPenaltyPct / 100);
-    return { base: base, finder: finder, drawer: drawer };
+    return { base: base, finder: finder };
   }
 
   /** Players sorted by score (ties share a rank and keep seat order). */
