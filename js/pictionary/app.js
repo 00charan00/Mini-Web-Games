@@ -5,7 +5,9 @@
 
    Privacy: the secret word is only ever put in the DOM inside [data-secret] nodes on the word choice and reveal screens,
    and wiped when the countdown ends, the screen is left, or the app goes to the background. The drawing,
-   pick and scoreboard screens never contain it. */
+   pick and scoreboard screens never contain it.
+   Party mode is often mirrored to a TV, so its choice and reveal screens are black and the words are only in the DOM
+   while the artist holds the peek button. */
 (function () {
   'use strict';
 
@@ -29,8 +31,8 @@
       uses: 'Rounds, drawing time, difficulty, categories, points for a find, artist penalty when nobody finds it, skip penalty, difficulty multiplier, win target.',
       best: '3 to 12 players. A great pick for a mixed group.' },
     { id: 'party', icon: '🎉', name: 'Party', tag: 'Just draw, no scores',
-      about: 'No names, points or leaderboard. The phone goes round the group and each person gets a secret word to draw.',
-      how: ['Take the phone and tap “Show my word”. Only you should look.', 'Draw it while everybody else shouts guesses.', 'Tap “Done” (or let the timer run out), then pass the phone to the next person.', 'When everyone has had a go, start the next round.'],
+      about: 'No names, points or leaderboard. The phone goes round the group and each person picks a secret word to draw. Made for mirroring to a TV: words stay hidden until you hold to peek.',
+      how: ['Take the phone and tap “Get my words”.', 'Ask everyone to look away from the TV, hold the button to see three words, then pick one.', 'Draw it while everybody else shouts guesses.', 'Tap “Done” (or let the timer run out), then pass the phone to the next person.', 'When everyone has had a go, start the next round.'],
       uses: 'Rounds, drawing time, difficulty and categories.',
       best: 'Any number of players, including people joining halfway.' },
     { id: 'challenge', icon: '🔥', name: 'Challenge', tag: 'Add-on: draw with a twist',
@@ -513,8 +515,43 @@
     return '<div class="pass-screen" ' + teamStyle({ color: color }) + '><span class="pill">Round ' + g.round + ' of ' + g.settings.partyRounds + '</span>' +
       '<div class="big-emoji">📱</div><h1>Your turn to draw!</h1>' +
       '<p class="note">🙈 Take the phone and make sure nobody else can see the screen.</p>' +
-      '<button class="btn big" data-action="ready">Show my word</button>' +
+      '<button class="btn big" data-action="ready">Get my words</button>' +
       '<button class="btn sm" data-action="quit">Quit game</button></div>';
+  }
+
+  /* ---- party peek: a black screen; words exist in the DOM only while the button is held ---- */
+  var MASK = '••••••';
+
+  function peekHtml(shown) {
+    var t = app.game.turn;
+    if (app.game.phase === 'reveal') return '<div class="peek-word">' + (shown ? esc(t.word) : MASK) + '</div>';
+    return (t.options || []).map(function (w, i) {
+      return '<div class="peek-word">' + (i + 1) + '. ' + (shown ? esc(w.text) : MASK) + '</div>';
+    }).join('');
+  }
+
+  function setPeek(on) {
+    var box = $('#peek');
+    if (box && app.game) box.innerHTML = peekHtml(on);
+  }
+
+  function viewPeek(g, title, controls) {
+    return '<div class="peek-screen"><h2>' + title + '</h2>' +
+      '<p>📺 Ask everyone to look away from the TV.</p>' +
+      '<div class="peek-box" id="peek">' + peekHtml(false) + '</div>' +
+      '<button class="btn big block peek-btn" data-peek>👁 Hold to see</button>' + controls +
+      '<button class="btn sm peek-quit" data-action="quit">Quit game</button></div>';
+  }
+
+  function viewPartyChoose(g) {
+    var picks = (g.turn.options || []).map(function (w, i) {
+      return '<button class="btn" data-action="chooseWord" data-i="' + i + '">Draw ' + (i + 1) + '</button>';
+    }).join('');
+    return viewPeek(g, 'Pick your word', '<div class="peek-picks">' + picks + '</div>');
+  }
+
+  function viewPartyReveal(g) {
+    return viewPeek(g, 'Your word', '<button class="btn primary big block" data-action="startDraw">Start Drawing ✏️</button>');
   }
 
   function challengeBanner(t) {
@@ -525,6 +562,7 @@
   }
 
   function viewChoose(g) {
+    if (isParty(g)) return viewPartyChoose(g);
     var btns = (g.turn.options || []).map(function (w, i) {
       return '<button class="btn big block" data-action="chooseWord" data-i="' + i + '"><span data-secret>' + esc(w.text) +
         '<small style="display:block;font-size:.8rem;opacity:.7">' + esc(w.categoryName) + ' · ' + esc(DIFF_LABEL[w.difficulty]) + '</small></span></button>';
@@ -536,6 +574,7 @@
   }
 
   function viewReveal(g) {
+    if (isParty(g)) return viewPartyReveal(g);
     var t = g.turn;
     return '<div class="page center"><div class="card secret-card" style="width:100%">' +
       '<div class="secret-label" data-secret>Your word</div>' +
@@ -727,12 +766,14 @@
   /* ================================================================== mounts */
 
   function wipeSecrets() {
+    setPeek(false);
     U.$$('[data-secret]').forEach(function (n) { n.textContent = ''; n.hidden = true; });
     var s = $('#secret');
     if (s) { s.hidden = false; s.classList.add('hidden-word'); s.textContent = '🙈 Word hidden'; }
   }
 
   function mountReveal() {
+    if (isParty(app.game)) return; // no countdown: the artist peeks as needed, then starts drawing
     var secs = app.game.settings.revealSecs;
     stopTimer();
     app.timer = Timer.create({
@@ -1087,6 +1128,15 @@
     if (el.tagName === 'A') e.preventDefault();
     fn(el, e);
   });
+
+  function peekTarget(e) { return e.target.closest ? e.target.closest('[data-peek]') : null; }
+  function isPeekKey(e) { return e.key === ' ' || e.key === 'Enter'; }
+  document.addEventListener('pointerdown', function (e) { if (peekTarget(e)) setPeek(true); });
+  ['pointerup', 'pointercancel'].forEach(function (type) { document.addEventListener(type, function () { setPeek(false); }); });
+  document.addEventListener('keydown', function (e) { if (isPeekKey(e) && peekTarget(e)) { e.preventDefault(); setPeek(true); } });
+  document.addEventListener('keyup', function (e) { if (isPeekKey(e)) setPeek(false); });
+  document.addEventListener('contextmenu', function (e) { if (peekTarget(e)) e.preventDefault(); }); // long press
+  window.addEventListener('blur', function () { setPeek(false); });
 
   function handleBind(el, final) {
     var b = el.getAttribute('data-bind'), s = app.settings;

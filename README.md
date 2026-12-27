@@ -150,7 +150,8 @@ a full drawing board (pencil, eraser, sizes, palette, undo/redo, clear); pass-an
 light/dark theme; optional sound; keyboard shortcuts. Code lives in `js/pictionary/` and `css/pictionary/`.
 
 **Party mode:** no names, points or leaderboard. Choose the number of rounds (plus drawing time, difficulty and
-categories), then pass the phone round: each person gets one secret word and draws it. The app doesn't count players,
+categories), then pass the phone round: each person picks one of three secret words and draws it. For playing with the
+phone mirrored to a TV, these screens are black and the words appear only while the artist holds *Hold to see*. The app doesn't count players,
 so tap *Everyone's drawn* to move on to the next round.
 
 ## Word database (Pictionary)

@@ -5,7 +5,7 @@
    clicks can never score a turn twice.
 
    Party mode (state.mode 'party'): no players or scores, just a word to draw for whoever holds the phone.
-   state.phase:  pass -> reveal -> draw -> result -> next person's pass ... -> over
+   state.phase:  pass -> choose -> reveal -> draw -> result -> next person's pass ... -> over
    The number of players is unknown, so the group says when a round is over (next(st, true)).
 
    PRIVACY: the secret word lives in state.turn.word only between "choose" and "result". serialize()
@@ -149,15 +149,14 @@
     return true;
   }
 
-  /** "I'm ready": offer the artist three words to choose from. In party mode one word is given straight away. */
+  /** "I'm ready": offer the artist three words to choose from. */
   function ready(st, custom) {
     if (st.phase !== 'pass') return false;
-    var party = st.mode === 'party';
-    var opts = global.WordSelector.options(st.settings, custom, st.settings.avoidRepeats ? st.used : [], party ? 1 : 3);
+    var opts = global.WordSelector.options(st.settings, custom, st.settings.avoidRepeats ? st.used : [], 3);
     if (!opts.length) return false;
     st.turn.options = opts;
     st.phase = 'choose';
-    return party ? chooseWord(st, 0) : true;
+    return true;
   }
 
   /** The artist picks one of the offered words and moves to the reveal screen. */
@@ -278,7 +277,7 @@
   }
 
   function isValidParty(st) {
-    if (['pass', 'reveal', 'draw', 'result', 'over'].indexOf(st.phase) < 0) return false;
+    if (['pass', 'choose', 'reveal', 'draw', 'result', 'over'].indexOf(st.phase) < 0) return false;
     if (!(st.round >= 1) || !(st.turnIndex >= 0) || !Array.isArray(st.used) || !st.turn) return false;
     return !(st.phase === 'result' || st.phase === 'over') || typeof st.turn.word === 'string';
   }

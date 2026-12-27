@@ -293,3 +293,13 @@ details.group > .stack { padding: 0 18px 18px; margin-top: 0 !important; }
 .turn-hero h1, .turn-hero .note, .pass-screen h1, .card p, .card .hint, .stat span, .footer-bar .btn, .team-btn { overflow-wrap: anywhere; min-width: 0; max-width: 100%; }
 .stat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .score-row .nm { white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
+
+/* ===== Party peek (black on a mirrored TV) ===== */
+.peek-screen { position: fixed; inset: 0; z-index: 10; overflow-y: auto; background: #000; color: #9a9a9a; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 14px; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); text-align: center; }
+.peek-screen > * { width: 100%; max-width: 420px; flex: none; }
+.peek-box { min-height: 130px; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+.peek-word { font-size: 1.5rem; font-weight: 900; color: #ddd; overflow-wrap: anywhere; }
+.peek-btn { touch-action: none; -webkit-touch-callout: none; }
+.peek-screen .btn { background: #222; color: #ddd; }
+.peek-picks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.peek-screen .peek-quit { width: auto; background: transparent; box-shadow: none; color: #666; }
