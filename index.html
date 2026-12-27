@@ -85,7 +85,7 @@
   </main>
   <button class="data-btn" id="dataToggle" aria-expanded="false" aria-controls="data">🗂️ Manage saved data</button>
   <section id="data" hidden aria-label="Saved data"></section>
-  <footer>Free · works offline · nothing leaves your device</footer>
+  <footer>Free · works offline · names, words and drawings stay on your device · visits are logged by IP address</footer>
   <script src="js/fullscreen.js"></script>
   <script src="js/update.js"></script>
   <script src="js/data.js"></script>
@@ -97,7 +97,7 @@
     function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
     function render() {
-      var total = 0, h = '<h2>Saved data</h2><p class="lead">Games remember settings, player names, custom words and unfinished games on this device only. Nothing is ever uploaded. Clear any of it here.</p>';
+      var total = 0, h = '<h2>Saved data</h2><p class="lead">Games remember settings, player names, custom words and unfinished games on this device only. None of it is ever uploaded. Clear any of it here.</p>';
       D.GAMES.forEach(function (g) {
         var bytes = D.totalBytes(g.id); total += bytes;
         h += '<div class="dgame"><h3><span>' + g.icon + ' ' + esc(g.name) + '</span><button class="data-btn danger" data-clear="game:' + g.id + '"' + (bytes ? '' : ' disabled') + '>Clear all</button></h3>';

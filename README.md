@@ -71,6 +71,7 @@ It's built with plain HTML, CSS and JavaScript. There's no framework, no build s
 ├── sw.js                 One service worker: offline cache for the hub and every game
 ├── manifest.webmanifest  One installable web-app manifest
 ├── vercel.json           Static hosting headers
+├── middleware.js         Visitor log, runs on Vercel only
 └── README.md
 ```
 
@@ -113,7 +114,7 @@ Then open the URL it prints. The service worker only registers on real deploymen
 
 ## Deploying to Vercel
 
-This is a static site. There are no server functions, API routes or database.
+This is a static site. The only server code is the visitor log (`middleware.js`); there are no API routes or database.
 
 **Option A: Vercel dashboard**
 1. Push this folder to a GitHub, GitLab or Bitbucket repository.
@@ -137,13 +138,20 @@ new files, and add any new static file to its `ASSETS` list. Players who already
 "Update available" prompt and switch when they tap **Update** ([js/update.js](js/update.js)). Without a `CACHE` bump,
 they keep the old version.
 
+### Visitor log
+
+[middleware.js](middleware.js) prints the IP address and page to the Vercel logs when someone opens the site, for example
+`[visit] ip=203.0.113.7 page=/headsup`. See them in the Vercel dashboard under **Logs** (search for `[visit]`), or run
+`vercel logs`. Returning players open the saved offline copy, which shows as `page=offline-copy` when they are online;
+fully offline visits can't be logged. Everyone on the same Wi-Fi usually shares one IP address. It does nothing locally.
+
 ## Browser support
 
 The game works in current versions of Chrome, Safari (iOS and macOS), Firefox, Edge and Samsung Internet, on both phones and desktops. On wide screens it appears in a centered, phone-sized frame. Sound uses the Web Audio API and vibration uses the Vibration API. If either one isn't available, the game quietly works without it.
 
 ## Privacy
 
-Nothing leaves the device. There's no analytics, no tracking and no network requests after the page loads. Player names and settings stay in your browser's `localStorage`. The game in progress lives only in `sessionStorage` and is cleared when you quit.
+Nothing you enter leaves the device: the games make no network requests after the page loads. When the site is opened, the server logs the visitor's IP address and the page (see *Visitor log*). Player names and settings stay in your browser's `localStorage`. The game in progress lives only in `sessionStorage` and is cleared when you quit.
 
 ---
 
