@@ -1110,6 +1110,31 @@
 
   /* ================================================================== events */
 
+  /* Buttons that move the turn on ask first, so a stray touch can't. The titles never contain a secret word. */
+  var CONFIRM = {
+    ready: function () { return ['Show the words?', 'Only the artist should be looking.']; },
+    chooseWord: function (el) {
+      var i = +el.getAttribute('data-i');
+      return [isParty(app.game) ? 'Draw word ' + (i + 1) + '?' : 'Draw this word?', 'You can’t change it after this.'];
+    },
+    startDraw: function () { return ['Start drawing?', 'The timer starts now.']; },
+    done: function () { return ['Finished drawing?', 'This ends the turn and shows the word.']; },
+    found: function () { return ['Someone got it?', 'This stops the timer.']; },
+    skip: function () { return ['Skip this word?', 'This ends the turn.']; },
+    timeup: function () { return ['End the turn?', 'This counts as nobody finding the word.']; },
+    pickFinder: function (el) { return ['Give the points?', app.game.players[+el.getAttribute('data-i')].name + ' guessed the word.']; },
+    pickNone: function () { return ['Nobody got it?', 'No one gets points for this word.']; },
+    next: function () { return ['Move on?', 'Pass the phone to the next person.']; },
+    nextRound: function () { return ['Has everyone drawn?', 'This ends the round.']; },
+    delWord: function () { return ['Delete this word?', 'It will be removed from your custom words.']; }
+  };
+
+  function confirmThen(el, spec, fn) {
+    var release = holdTimer(); // the clock waits while the question is open
+    confirmBox({ title: spec[0], text: spec[1], ok: 'Confirm', onCancel: release,
+      onOk: function () { release(); fn(el); } });
+  }
+
   document.addEventListener('click', function (e) {
     var m = e.target.closest ? e.target.closest('[data-modal]') : null;
     if (m) {
@@ -1126,7 +1151,9 @@
     var fn = actions[el.getAttribute('data-action')];
     if (!fn) return;
     if (el.tagName === 'A') e.preventDefault();
-    fn(el, e);
+    var ask = CONFIRM[el.getAttribute('data-action')];
+    if (ask) confirmThen(el, ask(el), fn);
+    else fn(el, e);
   });
 
   function peekTarget(e) { return e.target.closest ? e.target.closest('[data-peek]') : null; }
