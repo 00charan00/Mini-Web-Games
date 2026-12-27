@@ -123,16 +123,6 @@
     return st;
   }
 
-  /** Same players and settings: scores and progress reset, with a new random chain. */
-  function rematch(st) {
-    st.players.forEach(function (p) { p.score = 0; p.found = 0; p.drawn = 0; p.stumped = 0; });
-    st.turnIndex = 0; st.used = []; st.recycled = false;
-    st.order = buildOrder(st.players.length, st.settings.rounds);
-    st.stats = emptyStats(); st.id = U.uid();
-    newTurn(st);
-    return st;
-  }
-
   /* ---------------------------------------------------------------- transitions */
 
   function toPass(st) {
@@ -285,7 +275,7 @@
   global.Game = {
     MAX_PLAYERS: MAX_PLAYERS, MIN_PLAYERS: MIN_PLAYERS, COLORS: COLORS, CHALLENGES: CHALLENGES,
     defaultSettings: defaultSettings, sanitizeSettings: sanitizeSettings,
-    create: create, rematch: rematch,
+    create: create,
     toPass: toPass, ready: ready, chooseWord: chooseWord, startDrawing: startDrawing, finishTurn: finishTurn,
     pickFinder: pickFinder, next: next,
     serialize: serialize, isValid: isValid, restore: restore, challengeOf: challengeOf

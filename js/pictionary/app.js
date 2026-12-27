@@ -253,7 +253,7 @@
       '<p class="tagline">Pass the phone. Draw it. Guess it!</p>' +
       '<div class="home-actions">' + resume +
       '<button class="btn primary big block" data-action="quickPlay">⚡ Quick Play</button>' +
-      '<p class="hint" style="margin-top:-6px">Start right away with ' + s.playerCount + ' players and your last rules.</p>' +
+      '<p class="hint" style="margin-top:-6px">Skip the names: keep your ' + s.playerCount + ' players and go straight to the game settings.</p>' +
       '<button class="btn big block" data-action="play">🎨 New game</button>' +
       '<div class="home-row">' +
       '<button class="btn" data-action="openModes" data-from="home">🎮<small>Modes</small></button>' +
@@ -274,7 +274,7 @@
       h += '<label class="field team-card" ' + teamStyle(t) + ' style="padding:6px 10px 6px 12px">Player ' + (i + 1) +
         '<input type="text" maxlength="20" value="' + esc(t.name) + '" data-bind="playerName" data-i="' + i + '"></label>';
     }
-    h += '</div><div class="footer-bar"><button class="btn" data-action="nav" data-to="setup">⚙️ Rules</button><button class="btn ok big" data-action="startGame">🚀 Start</button></div></div>';
+    h += '</div><div class="footer-bar"><button class="btn ok big" data-action="nav" data-to="setup">⚙️ Game settings →</button></div></div>';
     return h;
   }
 
@@ -605,8 +605,7 @@
       '<div class="stat"><b>' + g.settings.rounds + '</b><span>Rounds played</span></div>' +
       '<div class="stat"><b>' + g.stats.played + '</b><span>Turns played</span></div></div>' +
       '</div>' +
-      '<div class="stack"><button class="btn primary big block" data-action="rematch">🔁 Rematch</button>' +
-      '<button class="btn block" data-action="playAgain">🎨 Play again (change options)</button>' +
+      '<div class="stack"><button class="btn primary big block" data-action="playAgain">🔁 Play again</button>' +
       '<button class="btn ghost block" data-action="goHome">🏠 Return home</button></div></div>';
   }
 
@@ -827,7 +826,7 @@
       app.screen = to; render();
     },
     play: function () { app.screen = 'players'; render(); },
-    quickPlay: function () { actions.startGame(); },
+    quickPlay: function () { app.screen = 'setup'; render(); },
     openModes: function (el) { app.modesBack = el.getAttribute('data-from') || 'home'; app.screen = 'modes'; render(); },
     useMode: function (el) {
       var id = el.getAttribute('data-v'), st = app.settings;
@@ -945,7 +944,6 @@
       confirmBox({ title: 'Quit this game?', text: 'Scores and progress will be lost.', ok: 'Quit game', cancel: 'Keep playing', danger: true,
         onOk: endGameToHome, onCancel: release });
     },
-    rematch: function () { Game.rematch(app.game); app.screen = 'rules'; app.ui = freshUi(); commit(); },
     playAgain: function () { app.game = null; app.screen = 'setup'; render(); },
     goHome: function () { app.game = null; app.screen = 'home'; render(); },
 
