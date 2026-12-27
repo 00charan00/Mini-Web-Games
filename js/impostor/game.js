@@ -182,7 +182,8 @@
         category: settings.category,
         difficulty: settings.difficulty,
         rounds: clampInt(settings.rounds, LIMITS.MIN_ROUNDS, LIMITS.MAX_ROUNDS, 3),
-        hint: !!settings.hint
+        hint: !!settings.hint,
+        guessSeconds: clampInt(settings.guessSeconds, 10, 180, 30)
       },
       players: players,
       word: word,
@@ -381,11 +382,13 @@
     return endRound(state);
   }
 
-  function submitGuess(state, text) {
+  /** `timedOut` closes the guess even when nothing was typed. */
+  function submitGuess(state, text, timedOut) {
     if (state.phase !== 'guess' || !state.guess || state.guess.done) return null;
     var value = String(text || '').replace(/\s+/g, ' ').trim();
-    if (!value) return null;
-    var correct = normalizeWord(value) === normalizeWord(state.word.text);
+    if (!value && !timedOut) return null;
+    var correct = !!value && normalizeWord(value) === normalizeWord(state.word.text);
+    state.guess.timedOut = !!timedOut;
     state.guess.value = value;
     state.guess.correct = correct;
     state.guess.done = true;

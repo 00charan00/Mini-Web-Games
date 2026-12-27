@@ -993,3 +993,10 @@ p { margin: 0; }
 }
 .screen { overflow-wrap: anywhere; }
 .screen-footer .btn { min-width: 0; }
+
+/* Vote and last-guess time limit */
+.countdown { width: 100%; margin: 10px 0; text-align: center; font-family: var(--font-display); font-weight: 800; font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+.countdown-bar { height: 8px; margin-top: 4px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.countdown-bar i { display: block; height: 100%; width: 100%; background: #a78bfa; transition: width 0.2s linear; }
+.countdown.urgent { color: #fb7185; }
+.countdown.urgent .countdown-bar i { background: #fb7185; }

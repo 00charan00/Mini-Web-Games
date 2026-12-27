@@ -17,13 +17,13 @@ It's built with plain HTML, CSS and JavaScript. There's no framework, no build s
 
 ## Features
 
-- **Setup**: add or remove players (duplicate names are blocked), choose how many impostors (always fewer than the crew), pick one of 10 categories and a difficulty (Easy, Medium or Hard), set 1–10 rounds, and optionally give the impostor a hint.
-- **Secret reveal**: players see their role one at a time on a flip card, using either *tap to flip* or *hold to peek*. A secret is only added to the page while its owner holds the card open, and it's removed when the card closes. The card also closes on its own if the app goes to the background.
+- **Setup**: add or remove players (duplicate names are blocked), choose how many impostors (always fewer than the crew), pick one of 10 categories and a difficulty (Easy, Medium or Hard), set 1–10 rounds, choose the guess time (15–60 seconds), and optionally give the impostor a hint.
+- **Secret reveal**: a "Pass the phone to …" page comes before each card. Players see their role one at a time on a flip card, using either *tap to flip* or *hold to peek*. A secret is only added to the page while its owner holds the card open, and it's removed when the card closes. The card also closes on its own if the app goes to the background.
 - **Clue round**: the turn order is enforced, the starting player rotates each round, and a short lock stops a double tap from skipping someone.
 - **Discussion**: an optional 1, 2 or 3 minute timer, then a 3-2-1 countdown into voting.
-- **Secret voting**: players vote one at a time by passing the phone. Nobody can vote for themselves, and votes stay private until the results are shown as animated bars.
+- **Secret voting**: players vote one at a time by passing the phone. Each voter has 10 seconds: a highlighted choice counts when time runs out, otherwise no vote is cast. Nobody can vote for themselves, and votes stay private until the results are shown as animated bars.
 - **Ties**: a tie leads to one revote between the tied players. If that ties too, nobody is eliminated that round.
-- **Impostor's last chance**: a caught impostor gets one guess. Guesses are checked leniently, ignoring capital letters, spaces, punctuation, accents and a leading "the".
+- **Impostor's last chance**: a caught impostor gets one guess, within the time set in Game settings. When time runs out, whatever is typed is submitted. Guesses are checked leniently, ignoring capital letters, spaces, punctuation, accents and a leading "the".
 - **Multiple impostors**: the game continues until every impostor is caught, the impostors equal or outnumber the crew, or the rounds run out.
 - **Results**: shows the winning team, the secret word, every impostor and what happened to them, the final vote, rounds played and a timeline. *Play Again* starts a new round with the same players.
 - **Refresh-safe**: the game is saved in `sessionStorage`. After a refresh it comes back on a face-down or "pass the phone" screen, so no role is ever shown.

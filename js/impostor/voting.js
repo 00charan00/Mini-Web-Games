@@ -60,6 +60,13 @@
       return true;
     },
 
+    /** The voter ran out of time: their turn passes without a vote. */
+    abstain: function (state, voterId) {
+      if (!state.voting || Voting.currentVoter(state) !== voterId) return false;
+      state.voting.index += 1;
+      return true;
+    },
+
     isComplete: function (state) {
       var v = state.voting;
       return !!v && state.phase === 'voting' && v.index >= v.voters.length;
@@ -89,7 +96,8 @@
       if (!Voting.isComplete(state)) return null;
       var t = Voting.tally(state);
       var outcome;
-      if (t.leaders.length === 1) outcome = { type: 'eliminate', id: t.leaders[0] };
+      if (!t.total) outcome = { type: 'deadlock', ids: t.leaders }; // nobody voted in time
+      else if (t.leaders.length === 1) outcome = { type: 'eliminate', id: t.leaders[0] };
       else if (!state.voting.revote) outcome = { type: 'tie', ids: t.leaders };
       else outcome = { type: 'deadlock', ids: t.leaders };
       state.lastTally = {

@@ -357,8 +357,8 @@
       ['👥', 'Gather your crew', 'Add 3 or more players and pick a category. Everyone plays on this one phone.'],
       ['🤫', 'Peek in secret', 'Pass the phone around. Each player privately sees the secret word — except the impostor.'],
       ['💬', 'Give clues', 'Taking turns, everyone says one word or short clue about the secret word. Too obvious and the impostor learns it; too vague and you look guilty.'],
-      ['🗳️', 'Vote', 'Discuss, then pass the phone again to cast secret votes. Ties go to a revote.'],
-      ['🎯', 'Last chance', 'If the impostor is caught they get one guess at the word. Guess right and the impostors steal the win!'],
+      ['🗳️', 'Vote', 'Discuss, then pass the phone again to cast secret votes. Each voter gets 10 seconds. Ties go to a revote.'],
+      ['🎯', 'Last chance', 'If the impostor is caught they get one timed guess at the word. Guess right and the impostors steal the win!'],
       ['🏆', 'Win', 'Crew wins by catching every impostor. Impostors win by surviving every round, outnumbering the crew, or guessing the word.']
     ];
     return '<ol class="howto">' + steps.map(function (s) {
@@ -625,6 +625,12 @@
           '<div class="panel-head"><h3>Rounds</h3><span class="hint">Clue + vote rounds before impostors escape</span></div>' +
           '<div class="panel-row"><span class="muted small">Max rounds</span>' + stepper('rounds', s.rounds, G.LIMITS.MIN_ROUNDS, G.LIMITS.MAX_ROUNDS) + '</div>' +
         '</section>' +
+        '<section class="panel">' +
+          '<div class="panel-head"><h3>Guess time</h3><span class="hint">For a caught impostor to guess the word</span></div>' +
+          '<div class="segmented">' + [15, 30, 45, 60].map(function (sec) {
+            return '<button class="seg' + (s.guessSeconds === sec ? ' selected' : '') + '" data-action="set" data-field="guessSeconds" data-value="' + sec + '" aria-pressed="' + (s.guessSeconds === sec) + '">' + sec + 's</button>';
+          }).join('') + '</div>' +
+        '</section>' +
         '<section class="panel toggles">' +
           toggleRow('hint', 'Impostor hint', 'Impostors get a vague one-word hint instead of nothing') +
           toggleRow('sound', 'Sound effects', 'Beeps, drumrolls and fanfares') +
@@ -672,12 +678,33 @@
       }).join(', ') + ' the previous word.</div>';
     }
 
+    if (app.ui.handoff !== id) {
+      return show('handoff:' + id + ':' + skips.length,
+        gameBar(0, idx / total, 'Player ' + (idx + 1) + ' of ' + total + ' · secret roles') +
+        '<div class="screen-body center"><div class="center-stack">' +
+          skipNote +
+          '<p class="eyebrow">Pass the phone to</p>' +
+          avatar(p.name, 'xl') +
+          '<h2 class="big-name solo">' + esc(p.name) + '</h2>' +
+          '<p class="muted narrow">' + I.lock + ' Your role is secret. Make sure nobody else is looking.</p>' +
+        '</div></div>' +
+        '<div class="screen-footer">' +
+          '<button class="btn btn-primary btn-xl" data-action="handoff-ready" data-player="' + id + '">I\'m ' + esc(p.name) + '</button>' +
+        '</div>',
+        function (el) {
+          // Brief lock so a double tap on the previous screen can't skip this page.
+          var btn = $('[data-action="handoff-ready"]', el);
+          btn.disabled = true;
+          setTimeout(function () { btn.disabled = false; }, 700);
+        });
+    }
+
     show('reveal:' + id + ':' + skips.length,
       gameBar(0, idx / total, 'Player ' + (idx + 1) + ' of ' + total + ' · secret roles') +
       '<div class="screen-body center">' +
         '<div class="center-stack">' +
           skipNote +
-          '<p class="eyebrow">Pass the phone to</p>' +
+          '<p class="eyebrow">Your turn</p>' +
           '<h2 class="big-name">' + avatar(p.name, 'md') + '<span>' + esc(p.name) + '</span></h2>' +
           '<div class="flip-card' + (hold ? ' hold' : '') + '" id="flip" role="button" tabindex="0" ' +
             'aria-label="' + (hold ? 'Press and hold to reveal your role' : 'Tap to reveal your role') + '">' +
@@ -848,6 +875,47 @@
     return Math.floor(sec / 60) + ':' + ('0' + (sec % 60)).slice(-2);
   }
 
+  /* A short per-turn limit (voting, last-chance guess). Kept outside app.ui so resetting that never orphans it. */
+  var VOTE_SECONDS = 10;
+  var count = null;
+
+  function stopCountdown() {
+    if (count) clearInterval(count.interval);
+    count = null;
+  }
+
+  function paintCountdown() {
+    var box = $s('#countdown');
+    if (!box || !count) return;
+    var left = Math.max(0, (count.end - Date.now()) / 1000);
+    $('span', box).textContent = fmtTime(left);
+    $('i', box).style.width = (left / count.total * 100) + '%';
+    box.classList.toggle('urgent', left <= 5);
+  }
+
+  /** Starts the clock for `key`; calling again for the same key only repaints it. */
+  function countdown(key, seconds, onEnd) {
+    if (!count || count.key !== key) {
+      stopCountdown();
+      var lastWhole = seconds;
+      count = { key: key, total: seconds, end: Date.now() + seconds * 1000 };
+      count.interval = setInterval(function () {
+        var left = (count.end - Date.now()) / 1000;
+        var whole = Math.ceil(left);
+        if (whole !== lastWhole) {
+          lastWhole = whole;
+          if (whole <= 3 && whole > 0) Sound.play('tick');
+        }
+        paintCountdown();
+        if (left <= 0) { stopCountdown(); onEnd(); }
+      }, 200);
+    }
+    paintCountdown();
+    onCleanup(stopCountdown);
+  }
+
+  var COUNTDOWN_HTML = '<div class="countdown" id="countdown" role="timer"><span></span><div class="countdown-bar"><i></i></div></div>';
+
   function paintTimer() {
     var t = app.ui.timer;
     var label = $s('#timer-label');
@@ -995,13 +1063,36 @@
         revoteBanner +
         '<h2 class="headline sm">' + esc(voter.name) + ', who is the impostor?</h2>' +
         '<p class="muted">Tap a player to accuse. You can\'t vote for yourself.</p>' +
+        COUNTDOWN_HTML +
         '<div class="vote-grid">' + cards + '</div>' +
       '</div>' +
       '<div class="screen-footer">' +
         '<button class="btn btn-danger btn-xl" id="lock-vote" data-action="vote-lock" data-player="' + voterId + '"' +
           (app.ui.selected && targets.indexOf(app.ui.selected) >= 0 ? '' : ' disabled') + '>' + I.lock + ' Lock In Vote</button>' +
         '<button class="btn btn-text" data-action="vote-cancel">Not ' + esc(voter.name) + '? Go back</button>' +
-      '</div>');
+      '</div>',
+      function () {
+        countdown(current.key, VOTE_SECONDS, function () { voteTimeUp(voterId); });
+      });
+  }
+
+  /** Out of time: a highlighted choice counts, otherwise this voter casts no vote. */
+  function voteTimeUp(voterId) {
+    var g = app.game;
+    if (!g || app.ui.voteStep !== 'choose' || V.currentVoter(g) !== voterId) return;
+    var counted = !!app.ui.selected && V.cast(g, voterId, app.ui.selected);
+    if (!counted) V.abstain(g, voterId);
+    finishVoteTurn(counted ? '⏰ Time\'s up! Your choice was locked in.' : '⏰ Time\'s up! No vote cast.');
+  }
+
+  function finishVoteTurn(message) {
+    app.ui.voteStep = 'pass';
+    app.ui.selected = null;
+    app.ui.voter = null;
+    Sound.play('vote');
+    buzz(30);
+    toast(message);
+    commit();
   }
 
   function barsHtml(results, compact) {
@@ -1034,7 +1125,8 @@
       footer = '<button class="btn btn-primary btn-xl" data-action="start-revote">Start Revote</button>';
     } else {
       var lastRound = g.round >= g.settings.rounds;
-      outcomeHtml = '<div class="outcome no-stagger"><span class="outcome-emoji">🤷</span><div><b>Still tied!</b> The group can\'t decide — nobody is eliminated this round.</div></div>';
+      outcomeHtml = '<div class="outcome no-stagger"><span class="outcome-emoji">🤷</span><div>' + (t.total ? '<b>Still tied!</b> The group can\'t decide' : '<b>No votes!</b> Nobody voted in time') +
+        ' — nobody is eliminated this round.</div></div>';
       footer = '<button class="btn btn-primary btn-xl" data-action="deadlock-continue">' + (lastRound ? 'See Final Results' : 'Next Round') + '</button>';
     }
     show('results-votes:' + g.round + ':' + (t.revote ? 'r' : 'n'),
@@ -1115,8 +1207,8 @@
         gameBar(3, 1, 'Wrong guess') +
         '<div class="screen-body center"><div class="center-stack">' +
           '<div class="big-mark wrong no-stagger">✕</div>' +
-          '<h2 class="headline">Wrong guess!</h2>' +
-          '<p class="muted narrow">“' + esc(gs.value) + '” is not the secret word. But ' + remaining + ' ' +
+          '<h2 class="headline">' + (gs.value ? 'Wrong guess!' : 'Time\'s up!') + '</h2>' +
+          '<p class="muted narrow">' + (gs.value ? '“' + esc(gs.value) + '” is not the secret word.' : 'No guess was made.') + ' But ' + remaining + ' ' +
             plural(remaining, 'impostor is', 'impostors are') + ' still hiding — the hunt continues.</p>' +
         '</div></div>' +
         '<div class="screen-footer"><button class="btn btn-primary btn-xl" data-action="guess-continue">' +
@@ -1130,21 +1222,27 @@
         '<p class="eyebrow danger">Last chance</p>' +
         '<h2 class="big-name solo">' + esc(p.name) + '</h2>' +
         '<p class="muted narrow">You\'ve been caught! Guess the secret word correctly and the impostors win. You get <b>one</b> try.</p>' +
+        COUNTDOWN_HTML +
         '<form class="guess-form" data-form="guess" autocomplete="off">' +
           '<input id="guess-input" class="input big" type="text" maxlength="40" placeholder="Type your guess…" ' +
             'autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Your guess">' +
           '<p class="small muted">Capital letters and spaces don\'t matter.</p>' +
         '</form>' +
       '</div></div>' +
-      '<div class="screen-footer"><button class="btn btn-danger btn-xl" data-action="submit-guess">Submit Final Guess</button></div>');
+      '<div class="screen-footer"><button class="btn btn-danger btn-xl" data-action="submit-guess">Submit Final Guess</button></div>',
+      function () {
+        countdown(current.key, g.settings.guessSeconds || 30, function () { submitGuess(true); });
+      });
   }
 
-  function submitGuess() {
+  /** `timedOut` (only ever true from the clock) submits whatever has been typed, even nothing. */
+  function submitGuess(timedOut) {
+    timedOut = timedOut === true; // click handlers pass the button element
     var g = app.game;
     var input = $s('#guess-input');
     if (!g || g.phase !== 'guess' || !input) return;
     var value = input.value;
-    if (!value.trim()) {
+    if (!value.trim() && !timedOut) {
       Sound.play('error');
       input.classList.remove('shake');
       void input.offsetWidth;
@@ -1153,11 +1251,13 @@
       return;
     }
     input.blur();
-    var res = G.submitGuess(g, value);
+    var res = G.submitGuess(g, value, timedOut);
     if (!res) return;
+    stopCountdown();
     Store.saveGame(g);
     sequence(['🥁'], function () {
-      banner(res.correct ? 'CORRECT!' : 'WRONG!', res.correct ? 'The impostor read your minds…' : 'That\'s not the word.', commit);
+      banner(res.correct ? 'CORRECT!' : (g.guess.value ? 'WRONG!' : 'TIME\'S UP!'),
+        res.correct ? 'The impostor read your minds…' : (g.guess.value ? 'That\'s not the word.' : 'No guess was made.'), commit);
     }, { lastMs: 1100, goSound: false });
     Sound.play('drum');
   }
@@ -1407,6 +1507,7 @@
         }
       }
       if (f === 'difficulty' && WB.DIFFICULTIES.indexOf(v) >= 0) app.settings.difficulty = v;
+      if (f === 'guessSeconds') app.settings.guessSeconds = parseInt(v, 10) || 30;
       saveSettings();
       Sound.play('tap');
       renderConfig();
@@ -1431,6 +1532,13 @@
       current = { key: null, el: null, cleanup: null };
       renderReveal();
       current.el.classList.remove('screen-enter', 'stagger');
+    },
+    'handoff-ready': function (el) {
+      var g = app.game;
+      if (!g || g.phase !== 'reveal' || el.dataset.player !== G.currentRevealId(g)) return;
+      app.ui.handoff = el.dataset.player;
+      Sound.play('tap');
+      render();
     },
     'skip-word': function (el) {
       var g = app.game;
@@ -1538,13 +1646,7 @@
       var voter = el.dataset.player;
       if (!g || !app.ui.selected || V.currentVoter(g) !== voter) return;
       if (!V.cast(g, voter, app.ui.selected)) { toast('That vote isn\'t allowed.', 'error'); return; }
-      app.ui.voteStep = 'pass';
-      app.ui.selected = null;
-      app.ui.voter = null;
-      Sound.play('vote');
-      buzz(30);
-      toast(V.isComplete(g) ? '🔒 Final vote locked in!' : '🔒 Vote locked in. Pass the phone on.');
-      commit();
+      finishVoteTurn(V.isComplete(g) ? '🔒 Final vote locked in!' : '🔒 Vote locked in. Pass the phone on.');
     },
     'reveal-votes': function () {
       var g = app.game;

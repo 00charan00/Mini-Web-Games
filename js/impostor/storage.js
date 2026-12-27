@@ -25,6 +25,7 @@
     rounds: 3,
     hint: false,
     sound: true,
+    guessSeconds: 30, // time a caught impostor has to guess the word
     revealMode: 'tap' // 'tap' | 'hold'
   };
 
