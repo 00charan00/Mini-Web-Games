@@ -356,7 +356,7 @@
     var steps = [
       ['👥', 'Gather your crew', 'Add 3 or more players and pick a category. Everyone plays on this one phone.'],
       ['🤫', 'Peek in secret', 'Pass the phone around. Each player privately sees the secret word — except the impostor.'],
-      ['💬', 'Give clues', 'Taking turns, everyone says one word or short clue about the secret word. Too obvious and the impostor learns it; too vague and you look guilty.'],
+      ['💬', 'Give clues', 'Taking turns, everyone says one word or short clue about the secret word before their time runs out. Too obvious and the impostor learns it; too vague and you look guilty.'],
       ['🗳️', 'Vote', 'Discuss, then pass the phone again to cast secret votes. Each voter gets 10 seconds. Ties go to a revote.'],
       ['🎯', 'Last chance', 'If the impostor is caught they get one timed guess at the word. Guess right and the impostors steal the win!'],
       ['🏆', 'Win', 'Crew wins by catching every impostor. Impostors win by surviving every round, outnumbering the crew, or guessing the word.']
@@ -585,6 +585,16 @@
     '</button>';
   }
 
+  function timePanel(field, title, hint) {
+    return '<section class="panel">' +
+      '<div class="panel-head"><h3>' + title + '</h3><span class="hint">' + hint + '</span></div>' +
+      '<div class="segmented">' + [15, 30, 45, 60].map(function (sec) {
+        var on = app.settings[field] === sec;
+        return '<button class="seg' + (on ? ' selected' : '') + '" data-action="set" data-field="' + field + '" data-value="' + sec + '" aria-pressed="' + on + '">' + sec + 's</button>';
+      }).join('') + '</div>' +
+    '</section>';
+  }
+
   function renderConfig() {
     clampImpostors();
     var s = app.settings;
@@ -625,12 +635,8 @@
           '<div class="panel-head"><h3>Rounds</h3><span class="hint">Clue + vote rounds before impostors escape</span></div>' +
           '<div class="panel-row"><span class="muted small">Max rounds</span>' + stepper('rounds', s.rounds, G.LIMITS.MIN_ROUNDS, G.LIMITS.MAX_ROUNDS) + '</div>' +
         '</section>' +
-        '<section class="panel">' +
-          '<div class="panel-head"><h3>Guess time</h3><span class="hint">For a caught impostor to guess the word</span></div>' +
-          '<div class="segmented">' + [15, 30, 45, 60].map(function (sec) {
-            return '<button class="seg' + (s.guessSeconds === sec ? ' selected' : '') + '" data-action="set" data-field="guessSeconds" data-value="' + sec + '" aria-pressed="' + (s.guessSeconds === sec) + '">' + sec + 's</button>';
-          }).join('') + '</div>' +
-        '</section>' +
+        timePanel('clueSeconds', 'Clue time', 'For each player to give a clue') +
+        timePanel('guessSeconds', 'Guess time', 'For a caught impostor to guess the word') +
         '<section class="panel toggles">' +
           toggleRow('hint', 'Impostor hint', 'Impostors get a vague one-word hint instead of nothing') +
           toggleRow('sound', 'Sound effects', 'Beeps, drumrolls and fanfares') +
@@ -840,6 +846,7 @@
           avatar(p.name, 'xl pulse') +
           '<h2 class="big-name solo">' + esc(p.name) + '</h2>' +
           '<p class="muted">Say <b>one word or a short clue</b> about the secret word, out loud.</p>' +
+          COUNTDOWN_HTML +
         '</div>' +
         '<div class="chip-row">' +
           '<span class="chip">🕵️ ' + imps + ' ' + plural(imps, 'impostor') + ' hiding</span>' +
@@ -859,7 +866,18 @@
           btn.disabled = true;
           setTimeout(function () { btn.disabled = false; }, 700);
         }
+        countdown(current.key, g.settings.clueSeconds || 30, function () { clueTimeUp(id); });
       });
+  }
+
+  /** Out of time: the turn passes to the next player. */
+  function clueTimeUp(id) {
+    var g = app.game;
+    if (!g || !G.clueDone(g, id)) return;
+    Sound.play('go');
+    buzz([80, 60, 80]);
+    toast('⏰ Time\'s up, ' + nameOf(id) + '!');
+    commit();
   }
 
   /* --------------------------------------------------------- discussion */
@@ -1507,7 +1525,7 @@
         }
       }
       if (f === 'difficulty' && WB.DIFFICULTIES.indexOf(v) >= 0) app.settings.difficulty = v;
-      if (f === 'guessSeconds') app.settings.guessSeconds = parseInt(v, 10) || 30;
+      if (f === 'clueSeconds' || f === 'guessSeconds') app.settings[f] = parseInt(v, 10) || 30;
       saveSettings();
       Sound.play('tap');
       renderConfig();

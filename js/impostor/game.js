@@ -183,6 +183,7 @@
         difficulty: settings.difficulty,
         rounds: clampInt(settings.rounds, LIMITS.MIN_ROUNDS, LIMITS.MAX_ROUNDS, 3),
         hint: !!settings.hint,
+        clueSeconds: clampInt(settings.clueSeconds, 10, 180, 30),
         guessSeconds: clampInt(settings.guessSeconds, 10, 180, 30)
       },
       players: players,
