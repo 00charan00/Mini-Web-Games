@@ -1853,11 +1853,6 @@
       render();
     }
 
-    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !/^(localhost|127\.)/.test(location.hostname)) {
-      window.addEventListener('load', function () {
-        navigator.serviceWorker.register('sw.js').catch(function () { /* offline cache is optional */ });
-      });
-    }
   }
 
   // Exposed for debugging / automated testing only.

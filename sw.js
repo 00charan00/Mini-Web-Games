@@ -1,9 +1,9 @@
 /* Party Games – offline support for the hub and both games.
    Bump CACHE whenever any static file changes. Add new static files to ASSETS. */
-var CACHE = 'party-games-v19';
+var CACHE = 'party-games-v20';
 var ASSETS = [
   './', 'index.html', 'impostor.html', 'pictionary.html', 'manifest.webmanifest',
-  'js/words.js', 'js/data.js', 'js/fullscreen.js',
+  'js/words.js', 'js/data.js', 'js/fullscreen.js', 'js/update.js',
   'css/impostor/style.css', 'css/impostor/animations.css', 'css/impostor/hub-link.css',
   'js/impostor/storage.js', 'js/impostor/game.js', 'js/impostor/voting.js', 'js/impostor/app.js',
   'assets/impostor/icons/logo.svg', 'assets/impostor/icons/favicon.svg',
@@ -13,8 +13,27 @@ var ASSETS = [
   'assets/pictionary/icon.svg'
 ];
 
+// Always fetch from the server (not the HTTP cache). With cleanUrls the host redirects "x.html" to "x", and a
+// redirected response can't be used to answer a page load, so it is rebuilt as a plain one.
+function download(cache, url) {
+  return fetch(url, { cache: 'reload' }).then(function (res) {
+    if (!res.ok) throw new Error('Could not cache ' + url);
+    if (!res.redirected) return cache.put(url, res);
+    return res.blob().then(function (body) {
+      return cache.put(url, new Response(body, { status: res.status, statusText: res.statusText, headers: res.headers }));
+    });
+  });
+}
+
+// A new version installs in the background and then waits: the page asks the player before switching (js/update.js).
 self.addEventListener('install', function (e) {
-  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(ASSETS); }).then(function () { return self.skipWaiting(); }));
+  e.waitUntil(caches.open(CACHE).then(function (c) {
+    return Promise.all(ASSETS.map(function (url) { return download(c, url); }));
+  }));
+});
+
+self.addEventListener('message', function (e) {
+  if (e.data === 'skipWaiting') self.skipWaiting();
 });
 
 self.addEventListener('activate', function (e) {
@@ -25,36 +44,19 @@ self.addEventListener('activate', function (e) {
   );
 });
 
+// Everything is served from this version's own cache, so pages and scripts never mix versions.
 self.addEventListener('fetch', function (e) {
-  var req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  var req = e.request, url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== self.location.origin) return;
 
-  // Pages: network first (fresh deploys), cached copy when offline.
+  var key = req;
   if (req.mode === 'navigate') {
-    e.respondWith(
-      fetch(req).then(function (res) {
-        var copy = res.clone();
-        caches.open(CACHE).then(function (c) { c.put(req, copy); });
-        return res;
-      }).catch(function () {
-        return caches.match(req, { ignoreSearch: true }).then(function (hit) {
-          if (hit) return hit;
-          var p = new URL(req.url).pathname;
-          return caches.match(/pictionary/.test(p) ? 'pictionary.html' : /impostor/.test(p) ? 'impostor.html' : 'index.html');
-        });
-      })
-    );
-    return;
+    var page = /\/(index|impostor|pictionary)?(\.html)?$/.exec(url.pathname);
+    if (page) key = (page[1] || 'index') + '.html';
   }
 
-  // Static assets: cache first, refreshed in the background.
   e.respondWith(
-    caches.match(req).then(function (cached) {
-      var net = fetch(req).then(function (res) {
-        if (res && res.ok) { var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put(req, copy); }); }
-        return res;
-      }).catch(function () { return cached; });
-      return cached || net;
-    })
+    caches.open(CACHE).then(function (c) { return c.match(key, { ignoreSearch: req.mode === 'navigate' }); })
+      .then(function (hit) { return hit || fetch(req); })
   );
 });

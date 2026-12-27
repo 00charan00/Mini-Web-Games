@@ -781,8 +781,15 @@
     var f = $('#trackFill'); if (f) f.style.width = (ms / (secs * 1000) * 100) + '%';
     if (sec !== app.ui.lastSec) {
       app.ui.lastSec = sec;
-      if (sec <= 5 && sec > 0) Sound.play('tick');
+      if (low && sec > 0) warnTime(sec);
     }
+  }
+
+  /** Last 10 seconds: a beep (if sound is on) and a buzz each second, stronger for the last 3. */
+  function warnTime(sec) {
+    Sound.play(sec <= 3 ? 'urgent' : 'warn');
+    // Not every device can vibrate (iPhones can't), and it must never break the turn.
+    try { if (navigator.vibrate) navigator.vibrate(sec === 10 ? [200, 100, 200] : sec <= 3 ? 250 : 90); } catch (e) { /* ignore */ }
   }
 
   function mountOver() {
@@ -1197,9 +1204,6 @@
       if (!app.saved || app.saved.phase === 'over') { GameStorage.clearGame(); app.saved = null; }
     }
     render();
-    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) {
-      navigator.serviceWorker.register('sw.js').catch(function () { /* offline cache is optional */ });
-    }
   }
 
   window.PictionaryApp = { app: app, render: render, actions: actions };

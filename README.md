@@ -124,7 +124,9 @@ correct content type, and basic security headers are added. Pages are static fil
 `/impostor` and `/pictionary` work).
 
 **When you ship changes**, bump `CACHE` in [sw.js](sw.js) (for example `party-games-v2`) so returning players get the
-new files, and add any new static file to its `ASSETS` list.
+new files, and add any new static file to its `ASSETS` list. Players who already have the site open (or installed) see an
+"Update available" prompt and switch when they tap **Update** ([js/update.js](js/update.js)). Without a `CACHE` bump,
+they keep the old version.
 
 ## Browser support
 

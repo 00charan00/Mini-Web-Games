@@ -32,7 +32,8 @@
 
   var SOUNDS = {
     click: function () { tone(660, 0, 0.06, 'triangle', 0.08); },
-    tick: function () { tone(880, 0, 0.05, 'square', 0.06); },
+    warn: function () { tone(880, 0, 0.14, 'square', 0.3); },                                     // last 10 seconds
+    urgent: function () { tone(1175, 0, 0.12, 'square', 0.4); tone(1175, 0.18, 0.12, 'square', 0.4); }, // last 3
     start: function () { tone(523, 0, 0.1, 'triangle'); tone(784, 0.1, 0.16, 'triangle'); },
     correct: function () { tone(523, 0, 0.12, 'triangle'); tone(659, 0.12, 0.12, 'triangle'); tone(784, 0.24, 0.22, 'triangle'); },
     buzz: function () { tone(180, 0, 0.35, 'sawtooth', 0.12); },

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repository layout
 
-One static site, one codebase. `index.html` is a hub linking to `impostor.html` and `pictionary.html`. Each game has its own `js/<game>/`, `css/<game>/` and `assets/<game>/` folders, globals and storage keys; only `js/words.js` (word bank), `js/data.js` (saved-data manager), `js/fullscreen.js` (fullscreen button on every page), `sw.js`, `manifest.webmanifest` and `vercel.json` are shared. Never give both games the same global names. Pictionary is described in README.md. The rest of this file describes Impostor Who? (its scripts are in `js/impostor/`).
+One static site, one codebase. `index.html` is a hub linking to `impostor.html` and `pictionary.html`. Each game has its own `js/<game>/`, `css/<game>/` and `assets/<game>/` folders, globals and storage keys; only `js/words.js` (word bank), `js/data.js` (saved-data manager), `js/fullscreen.js` (fullscreen button on every page), `js/update.js` (service worker registration and the "Update available" prompt), `sw.js`, `manifest.webmanifest` and `vercel.json` are shared. Never give both games the same global names. Pictionary is described in README.md. The rest of this file describes Impostor Who? (its scripts are in `js/impostor/`).
 
 ## Overview
 
