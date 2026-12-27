@@ -83,7 +83,7 @@ mythology: {
 }
 ```
 
-Add a block like this inside `CATEGORIES` and it shows up on the setup screen automatically. Random Mix includes it too. No other file needs to change. Keep hints vague: they should point in the right direction without giving the word away.
+Add a block like this inside `CATEGORIES` and it shows up on the setup screen automatically. Random Mix includes it too. No other file needs to change. Keep hints vague: they should point in the right direction without giving the word away, and never contain part of the word.
 
 The game remembers the last 150 words it used (in `localStorage`) and avoids repeating them until a category runs out.
 
