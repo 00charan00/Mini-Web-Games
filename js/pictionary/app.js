@@ -413,7 +413,7 @@
       '<li>The <b>artist</b> takes the device. Make sure <b>nobody else can see the screen</b>, then tap “I’m Ready”.</li>' +
       '<li>Pick one of the three words offered. The drawing board and timer start straight away.</li>' +
       '<li>Draw it on the board before the timer runs out. Everybody else shouts guesses.</li>' +
-      '<li>When someone guesses it, tap <b>Someone got it!</b> and pick who. If time runs out, tap <b>Time’s Up</b>.</li>' +
+      '<li>When someone guesses it, tap <b>Someone got it!</b> and pick who. If nobody does, the turn ends by itself when time runs out.</li>' +
       '<li>Points are added, then the device passes to the next artist.</li></ol></div>' +
       '<div class="card"><h3>Artist rules</h3><ul class="rules"><li>No talking or sounds.</li><li>No letters, numbers or spelling.</li><li>No gestures or pointing to hint at the word.</li><li>Only draw!</li></ul></div>';
   }
@@ -598,8 +598,8 @@
       '<div class="toolrow colorrow">' + colors + '<input type="color" value="#111111" data-bind="penColor" aria-label="Custom colour"></div></div>' +
       (party
         ? '<div class="actions" style="grid-template-columns:1fr"><button class="btn ok" data-action="done">✅ Done</button></div>'
-        : '<div class="actions" style="grid-template-columns:' + (st.allowSkip ? '2fr 1fr 1fr' : '2fr 1fr') + '"><button class="btn ok" data-action="found">✅ Someone got it!</button>' +
-          (st.allowSkip ? '<button class="btn" data-action="skip">⏭ Skip Word</button>' : '') + '<button class="btn danger" data-action="timeup">⏰ Time’s Up</button></div>') +
+        : '<div class="actions" style="grid-template-columns:' + (st.allowSkip ? '2fr 1fr' : '1fr') + '"><button class="btn ok" data-action="found">✅ Someone got it!</button>' +
+          (st.allowSkip ? '<button class="btn" data-action="skip">⏭ Skip Word</button>' : '') + '</div>') +
       '</div></div>';
   }
 
@@ -990,7 +990,6 @@
     },
     found: function () { endTurn('found'); },
     skip: function () { endTurn('skip'); },
-    timeup: function () { endTurn('timeup'); },
     done: function () { endTurn('done'); },
     pickFinder: function (el) {
       if (!app.game || app.game.phase !== 'pick') return;
