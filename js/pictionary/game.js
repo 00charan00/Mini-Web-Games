@@ -1,11 +1,11 @@
 /* Pictionary rules engine: plain JSON state, no DOM.
    Individual play: every player has a score. Each turn one player draws and everybody else guesses.
-   state.phase:  intro -> pass -> choose -> reveal -> draw -> (pick ->) result -> next turn's intro ... -> over
+   state.phase:  intro -> pass -> choose -> draw -> (pick ->) result -> next turn's intro ... -> over
    Every transition checks the current phase first and returns false when it is wrong, so repeated
    clicks can never score a turn twice.
 
    Party mode (state.mode 'party'): no players or scores, just a word to draw for whoever holds the phone.
-   state.phase:  pass -> choose -> reveal -> draw -> result -> next person's pass ... -> over
+   state.phase:  pass -> choose -> draw -> result -> next person's pass ... -> over
    The number of players is unknown, so the group says when a round is over (next(st, true)).
 
    PRIVACY: the secret word lives in state.turn.word only between "choose" and "result". serialize()
@@ -35,8 +35,8 @@
       playerCount: 4, players: players,
       rounds: 2, partyRounds: 3, duration: 60, difficulty: 'mixed', categories: [],
       points: 10, noFindPenalty: 5, skipPenalty: 0, difficultyMultiplier: false, winTarget: 0,
-      customWords: true, challenge: false, revealSecs: 8,
-      autoStart: true, allowSkip: true, allowPause: true, allowUndo: true, allowShapes: true, allowEraser: true,
+      customWords: true, challenge: false,
+      allowSkip: true, allowPause: true, allowUndo: true, allowShapes: true, allowEraser: true,
       challenges: CHALLENGES.map(function (c) { return c.id; }), challengeChance: 100, avoidRepeats: true
     };
   }
@@ -60,8 +60,7 @@
     s.winTarget = U.toInt(raw.winTarget, 0, 0, 10000);
     s.customWords = raw.customWords !== false;
     s.challenge = !!raw.challenge;
-    s.revealSecs = U.toInt(raw.revealSecs, d.revealSecs, 3, 20);
-    ['autoStart', 'allowSkip', 'allowPause', 'allowUndo', 'allowShapes', 'allowEraser', 'avoidRepeats'].forEach(function (k) {
+    ['allowSkip', 'allowPause', 'allowUndo', 'allowShapes', 'allowEraser', 'avoidRepeats'].forEach(function (k) {
       s[k] = raw[k] !== false;
     });
     s.challengeChance = U.toInt(raw.challengeChance, 100, 5, 100);
@@ -159,7 +158,7 @@
     return true;
   }
 
-  /** The artist picks one of the offered words and moves to the reveal screen. */
+  /** The artist picks one of the offered words and starts drawing it. */
   function chooseWord(st, i) {
     if (st.phase !== 'choose') return false;
     var t = st.turn, w = t.options && t.options[i];
@@ -168,12 +167,6 @@
     if (st.settings.avoidRepeats) global.WordSelector.markUsed(st.used, w);
     t.word = w.text; t.category = w.categoryName; t.difficulty = w.difficulty;
     t.options = null;
-    st.phase = 'reveal';
-    return true;
-  }
-
-  function startDrawing(st) {
-    if (st.phase !== 'reveal') return false;
     st.phase = 'draw';
     return true;
   }
@@ -318,7 +311,7 @@
     MAX_PLAYERS: MAX_PLAYERS, MIN_PLAYERS: MIN_PLAYERS, COLORS: COLORS, CHALLENGES: CHALLENGES,
     defaultSettings: defaultSettings, sanitizeSettings: sanitizeSettings,
     create: create, createParty: createParty,
-    toPass: toPass, ready: ready, chooseWord: chooseWord, startDrawing: startDrawing, finishTurn: finishTurn,
+    toPass: toPass, ready: ready, chooseWord: chooseWord, finishTurn: finishTurn,
     pickFinder: pickFinder, next: next,
     serialize: serialize, isValid: isValid, restore: restore, challengeOf: challengeOf
   };

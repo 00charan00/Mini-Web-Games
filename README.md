@@ -165,7 +165,7 @@ Custom words (stored in LocalStorage) are merged in at pick time only.
 
 ## Secret-word privacy (Pictionary)
 
-The words are only in the DOM on the word choice and reveal screens and are wiped when the countdown ends, the screen changes,
+The words are only in the DOM on the word choice screen and are wiped when the screen changes
 or the tab goes to the background. They are never written to LocalStorage mid-turn (used words are stored as hashes).
 After a refresh mid-turn the game resumes at the turn announcement with a fresh word.
 

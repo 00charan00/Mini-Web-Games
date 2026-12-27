@@ -3,11 +3,11 @@
    delegated listener that dispatches data-action="..." to the `actions` map. After changing the game state
    call commit(), which saves it (without any secret word) and re-renders.
 
-   Privacy: the secret word is only ever put in the DOM inside [data-secret] nodes on the word choice and reveal screens,
-   and wiped when the countdown ends, the screen is left, or the app goes to the background. The drawing,
-   pick and scoreboard screens never contain it.
-   Party mode is often mirrored to a TV, so its choice and reveal screens are black and the words are only in the DOM
-   while the artist holds the peek button. */
+   Privacy: the secret word is only ever put in the DOM inside [data-secret] nodes on the word choice screen,
+   and wiped when the screen is left or the app goes to the background. The drawing, pick and scoreboard screens
+   never contain it.
+   Party mode is often mirrored to a TV, so its choice screen is black and the words are only in the DOM while the
+   artist holds the peek button. */
 (function () {
   'use strict';
 
@@ -36,7 +36,7 @@
       uses: 'Rounds, drawing time, difficulty and categories.',
       best: 'Any number of players, including people joining halfway.' },
     { id: 'challenge', icon: '🔥', name: 'Challenge', tag: 'Add-on: draw with a twist',
-      about: 'An add-on that works with Classic. Turns can come with a drawing restriction that the artist sees on the reveal screen and everyone sees on the drawing screen. It never changes scoring.',
+      about: 'An add-on that works with Classic. Turns can come with a drawing restriction that everyone sees on the drawing screen. It never changes scoring.',
       how: ['Pick which challenges can appear and how often (chance per turn).', 'Non-dominant hand · one unbroken line · eyes closed · one colour only · shapes only.', 'One colour locks the palette to a random colour. One unbroken line allows a single stroke (undo to restart).'],
       uses: 'Which challenges are enabled and the chance a turn gets one (5–100%).',
       best: 'Silly, high-laughter groups. Great with kids and families.' }
@@ -355,8 +355,6 @@
     }
 
     h += group('artist', '🎨 Drawing rules',
-      '<div><div class="t" style="font-weight:800;margin-bottom:6px">⏱️ Word reveal time</div>' + chipRow('revealSecs', [[5, '5s'], [8, '8s'], [10, '10s']], s.revealSecs) + '</div>' +
-      toggleRow('autoStart', '▶ Start drawing automatically', s.autoStart, 'When the reveal ends, the timer starts by itself.') +
       toggleRow('allowSkip', '⏭ Allow “Skip Word”', s.allowSkip, 'Skipping ends the turn.') +
       toggleRow('allowPause', '⏸ Allow pausing the timer', s.allowPause) +
       toggleRow('allowUndo', '↶ Allow undo & redo', s.allowUndo) +
@@ -413,8 +411,7 @@
     return '<div class="card"><h3>Each turn</h3><ol class="steps">' +
       '<li>The screen announces which player draws. Turns follow a random chain: everyone draws once per round.</li>' +
       '<li>The <b>artist</b> takes the device. Make sure <b>nobody else can see the screen</b>, then tap “I’m Ready”.</li>' +
-      '<li>Pick one of the three words offered.</li>' +
-      '<li>Your word shows for a few seconds, then hides itself. Memorise it!</li>' +
+      '<li>Pick one of the three words offered. The drawing board and timer start straight away.</li>' +
       '<li>Draw it on the board before the timer runs out. Everybody else shouts guesses.</li>' +
       '<li>When someone guesses it, tap <b>Someone got it!</b> and pick who. If time runs out, tap <b>Time’s Up</b>.</li>' +
       '<li>Points are added, then the device passes to the next artist.</li></ol></div>' +
@@ -524,7 +521,6 @@
 
   function peekHtml(shown) {
     var t = app.game.turn;
-    if (app.game.phase === 'reveal') return '<div class="peek-word">' + (shown ? esc(t.word) : MASK) + '</div>';
     return (t.options || []).map(function (w, i) {
       return '<div class="peek-word">' + (i + 1) + '. ' + (shown ? esc(w.text) : MASK) + '</div>';
     }).join('');
@@ -550,10 +546,6 @@
     return viewPeek(g, 'Pick your word', '<div class="peek-picks">' + picks + '</div>');
   }
 
-  function viewPartyReveal(g) {
-    return viewPeek(g, 'Your word', '<button class="btn primary big block" data-action="startDraw">Start Drawing ✏️</button>');
-  }
-
   function challengeBanner(t) {
     var c = Game.challengeOf(t.challenge);
     if (!c) return '';
@@ -571,19 +563,6 @@
       '<p class="hint">Only ' + esc(g.players[g.turn.drawer].name) + ' should look. Choose the one you want to draw.</p></div>' +
       challengeBanner(g.turn) +
       '<div class="stack" style="width:100%">' + btns + '</div></div>';
-  }
-
-  function viewReveal(g) {
-    if (isParty(g)) return viewPartyReveal(g);
-    var t = g.turn;
-    return '<div class="page center"><div class="card secret-card" style="width:100%">' +
-      '<div class="secret-label" data-secret>Your word</div>' +
-      '<div class="secret" id="secret" data-secret>' + esc(t.word) + '</div>' +
-      '<div class="row wrap" style="justify-content:center"><span class="chip" data-secret>📚 ' + esc(t.category) + '</span><span class="chip" data-secret>⭐ ' + esc(DIFF_LABEL[t.difficulty]) + '</span></div>' +
-      '<div class="count-wrap"><div class="count-bar"><i id="countFill"></i></div><p class="hint" id="countText" style="margin-top:6px">Hiding in ' + g.settings.revealSecs + 's' + (g.settings.autoStart ? ', then drawing starts…' : '…') + '</p></div></div>' +
-      challengeBanner(t) +
-      '<button class="btn primary big block" data-action="startDraw">Start Drawing ✏️</button>' +
-      '<p class="hint">Remember: no talking, no letters or numbers, no gestures.</p></div>';
   }
 
   function viewDraw(g) {
@@ -711,9 +690,9 @@
   var VIEWS = {
     home: viewHome, players: viewPlayers, setup: viewSetup, howto: viewHowto,
     settings: viewSettings, party: viewParty, words: viewWords, rules: viewRules, scores: viewScores, modes: viewModes,
-    intro: viewIntro, pass: viewPass, choose: viewChoose, reveal: viewReveal, draw: viewDraw, pick: viewPick, result: viewResult, over: viewOver
+    intro: viewIntro, pass: viewPass, choose: viewChoose, draw: viewDraw, pick: viewPick, result: viewResult, over: viewOver
   };
-  var MOUNTS = { reveal: mountReveal, draw: mountDraw, over: mountOver, words: mountWords };
+  var MOUNTS = { draw: mountDraw, over: mountOver, words: mountWords };
 
   function currentKey() {
     if (app.game && app.screen === 'game') return app.game.phase;
@@ -744,8 +723,8 @@
 
   function leave(key) {
     if (!key) return;
-    if (key === 'choose' || key === 'reveal') wipeSecrets();
-    if (key === 'reveal' || key === 'draw') stopTimer();
+    if (key === 'choose') wipeSecrets();
+    if (key === 'draw') stopTimer();
     if (key === 'draw') {
       if (app.board) { app.board.destroy(); app.board = null; }
       app.ui.paused = false;
@@ -768,30 +747,6 @@
   function wipeSecrets() {
     setPeek(false);
     U.$$('[data-secret]').forEach(function (n) { n.textContent = ''; n.hidden = true; });
-    var s = $('#secret');
-    if (s) { s.hidden = false; s.classList.add('hidden-word'); s.textContent = '🙈 Word hidden'; }
-  }
-
-  function mountReveal() {
-    if (isParty(app.game)) return; // no countdown: the artist peeks as needed, then starts drawing
-    var secs = app.game.settings.revealSecs;
-    stopTimer();
-    app.timer = Timer.create({
-      seconds: secs,
-      onTick: function (ms) {
-        var f = $('#countFill'), t = $('#countText');
-        if (f) f.style.width = (ms / (secs * 1000) * 100) + '%';
-        if (t && ms > 0) t.textContent = 'Hiding in ' + Math.ceil(ms / 1000) + 's' + (app.game.settings.autoStart ? ', then drawing starts…' : '…');
-      },
-      onEnd: function () {
-        wipeSecrets();
-        var t = $('#countText');
-        Sound.play('click');
-        if (app.game && app.game.settings.autoStart) { actions.startDraw(); return; }
-        if (t) t.textContent = 'The word is hidden. Tap Start Drawing when you’re ready.';
-      }
-    });
-    app.timer.start();
   }
 
   function mountDraw() {
@@ -969,7 +924,7 @@
       var key = el.getAttribute('data-key'), v = el.getAttribute('data-v'), s = app.settings;
       if (v === 'custom') { app.ui.custom[key] = true; render(); return; }
       app.ui.custom[key] = false;
-      if (['rounds', 'partyRounds', 'duration', 'revealSecs', 'challengeChance'].indexOf(key) >= 0) v = parseInt(v, 10);
+      if (['rounds', 'partyRounds', 'duration', 'challengeChance'].indexOf(key) >= 0) v = parseInt(v, 10);
       s[key] = v;
       saveSettings(); render();
     },
@@ -1025,7 +980,6 @@
       PartyFullscreen.auto();
       if (app.game && Game.chooseWord(app.game, +el.getAttribute('data-i'))) { Sound.play('click'); commit(); }
     },
-    startDraw: function (el) { if (el) PartyFullscreen.auto(); if (Game.startDrawing(app.game)) commit(); },
     found: function () { endTurn('found'); },
     skip: function () { endTurn('skip'); },
     timeup: function () { endTurn('timeup'); },
@@ -1115,9 +1069,8 @@
     ready: function () { return ['Show the words?', 'Only the artist should be looking.']; },
     chooseWord: function (el) {
       var i = +el.getAttribute('data-i');
-      return [isParty(app.game) ? 'Draw word ' + (i + 1) + '?' : 'Draw this word?', 'You can’t change it after this.'];
+      return [isParty(app.game) ? 'Draw word ' + (i + 1) + '?' : 'Draw this word?', 'The timer starts straight away.'];
     },
-    startDraw: function () { return ['Start drawing?', 'The timer starts now.']; },
     done: function () { return ['Finished drawing?', 'This ends the turn and shows the word.']; },
     found: function () { return ['Someone got it?', 'This stops the timer.']; },
     skip: function () { return ['Skip this word?', 'This ends the turn.']; },
@@ -1220,7 +1173,7 @@
 
   // Going to the background: hide any visible secret and pause the clock.
   document.addEventListener('visibilitychange', function () {
-    // The word choices are redrawn on return; a revealed word stays hidden.
+    // The word choices are redrawn on return.
     if (!document.hidden) { if (app.shown === 'choose') render(); return; }
     wipeSecrets();
     if (app.shown === 'draw' && app.game && app.game.settings.allowPause) setPaused(true);

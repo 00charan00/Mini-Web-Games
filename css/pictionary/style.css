@@ -156,14 +156,7 @@ details.players .stack { margin-top: 8px; }
 .pass-screen .note { background: rgba(0, 0, 0, .2); border-radius: 18px; padding: 12px 16px; font-weight: 700; max-width: 440px; }
 .pass-screen .btn { background: #fff; color: #1f2340; }
 
-/* ===== Reveal ===== */
-.secret-card { text-align: center; padding: 28px 18px; display: flex; flex-direction: column; gap: 14px; align-items: center; }
-.secret-label { font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; font-size: .85rem; }
-.secret { font-size: clamp(2.2rem, 11vw, 4.2rem); font-weight: 900; line-height: 1.05; word-break: break-word; color: var(--primary); }
-.secret.hidden-word { color: var(--muted); font-size: clamp(1.6rem, 7vw, 2.4rem); }
-.count-wrap { width: 100%; }
-.count-bar { height: 14px; border-radius: 999px; background: var(--surface2); overflow: hidden; }
-.count-bar i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, var(--accent), var(--warn)); border-radius: inherit; }
+/* ===== Challenge ===== */
 .challenge-banner { background: color-mix(in srgb, var(--warn) 22%, var(--surface)); border: 2px dashed var(--warn); border-radius: 18px; padding: 12px 16px; font-weight: 800; text-align: left; display: flex; gap: 10px; align-items: center; }
 .challenge-banner .ic { font-size: 1.6rem; }
 
