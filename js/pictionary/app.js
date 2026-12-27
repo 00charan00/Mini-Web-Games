@@ -16,9 +16,9 @@
     ['#facc15', 'Yellow'], ['#f97316', 'Orange'], ['#7c3aed', 'Purple'], ['#ec4899', 'Pink'], ['#8b5a2b', 'Brown']
   ];
     var SIZE_RANGE = [1, 40];
-  var PRESETS = { rounds: [1, 2, 3, 5], duration: [30, 45, 60, 90] };
+  var PRESETS = { rounds: [1, 2, 3, 5], partyRounds: [1, 2, 3, 5], duration: [30, 45, 60, 90] };
   var LIMITS = {
-    rounds: [1, 30], duration: [10, 600], points: [1, 1000], noFindPenalty: [0, 1000],
+    rounds: [1, 30], partyRounds: [1, 30], duration: [10, 600], points: [1, 1000], noFindPenalty: [0, 1000],
     skipPenalty: [0, 1000], winTarget: [0, 10000]
   };
   var DIFF_LABEL = { easy: 'Easy', medium: 'Medium', hard: 'Hard', mixed: 'Mixed' };
@@ -28,6 +28,11 @@
       how: ['The game announces who draws. They take the device, tap “I’m Ready” and pick one of three words.', 'They draw before the timer runs out. No talking, letters, numbers or gestures.', 'The moment someone guesses it, the artist taps “Someone got it!” and picks who.', 'The finder earns points (more the quicker they were). The artist loses nothing.', 'If nobody finds it before time runs out, the artist LOSES points.', 'Everyone draws once per round, in a new random order each round.'],
       uses: 'Rounds, drawing time, difficulty, categories, points for a find, artist penalty when nobody finds it, skip penalty, difficulty multiplier, win target.',
       best: '3 to 12 players. A great pick for a mixed group.' },
+    { id: 'party', icon: '🎉', name: 'Party', tag: 'Just draw, no scores',
+      about: 'No names, points or leaderboard. The phone goes round the group and each person gets a secret word to draw.',
+      how: ['Take the phone and tap “Show my word”. Only you should look.', 'Draw it while everybody else shouts guesses.', 'Tap “Done” (or let the timer run out), then pass the phone to the next person.', 'When everyone has had a go, start the next round.'],
+      uses: 'Rounds, drawing time, difficulty and categories.',
+      best: 'Any number of players, including people joining halfway.' },
     { id: 'challenge', icon: '🔥', name: 'Challenge', tag: 'Add-on: draw with a twist',
       about: 'An add-on that works with Classic. Turns can come with a drawing restriction that the artist sees on the reveal screen and everyone sees on the drawing screen. It never changes scoring.',
       how: ['Pick which challenges can appear and how often (chance per turn).', 'Non-dominant hand · one unbroken line · eyes closed · one colour only · shapes only.', 'One colour locks the palette to a random colour. One unbroken line allows a single stroke (undo to restart).'],
@@ -167,6 +172,9 @@
     return sel.map(function (id) { return names[id] || id; }).join(', ');
   }
 
+  function isParty(g) { return !!g && g.mode === 'party'; }
+  function partyColor(g) { return Game.COLORS[g.turnIndex % Game.COLORS.length]; }
+
   function medal(rank) { return rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : rank; }
 
   /* ================================================================== modal */
@@ -242,7 +250,7 @@
     var logo = 'Pictionary'.split('').map(function (c, i) { return '<span style="color:' + cols[i] + ';animation-delay:' + (-i * 0.25) + 's">' + c + '</span>'; }).join('');
     var resume = app.saved
       ? '<button class="btn pink big block" data-action="resume">▶ Resume game <small style="font-weight:700">(' +
-        'Round ' + app.saved.turn.round + '/' + app.saved.settings.rounds + ')</small></button>' : '';
+        (isParty(app.saved) ? 'Party · ' : '') + 'Round ' + app.saved.turn.round + '/' + totalRounds(app.saved) + ')</small></button>' : '';
     var s = app.settings;
     return '<div class="corner">' +
       '<button class="icon-btn' + (Sound.enabled ? ' on' : '') + '" data-action="toggleSound" aria-pressed="' + Sound.enabled + '" aria-label="Sound effects ' + (Sound.enabled ? 'on' : 'off') + '">' + (Sound.enabled ? '🔊' : '🔇') + '</button>' +
@@ -255,6 +263,8 @@
       '<button class="btn primary big block" data-action="quickPlay">⚡ Quick Play</button>' +
       '<p class="hint" style="margin-top:-6px">Skip the names: keep your ' + s.playerCount + ' players and go straight to the game settings.</p>' +
       '<button class="btn big block" data-action="play">🎨 New game</button>' +
+      '<button class="btn ok big block" data-action="nav" data-to="party">🎉 Party mode</button>' +
+      '<p class="hint" style="margin-top:-6px">No names or scores. Pass the phone and draw.</p>' +
       '<div class="home-row">' +
       '<button class="btn" data-action="openModes" data-from="home">🎮<small>Modes</small></button>' +
       '<button class="btn" data-action="nav" data-to="howto">❓<small>How to play</small></button>' +
@@ -282,6 +292,36 @@
     return '<label class="field">' + label + numberInput(key, app.settings[key], suffix) + (hint ? '<span class="hint" style="font-weight:600">' + hint + '</span>' : '') + '</label>';
   }
 
+  function totalRounds(g) { return isParty(g) ? g.settings.partyRounds : g.settings.rounds; }
+
+  /** Difficulty and category pickers with the number of words they leave available. */
+  function wordPicker(chk) {
+    var s = app.settings;
+    var cats = '<button class="chip' + (!s.categories.length ? ' on' : '') + '" data-action="catAll">🌈 All</button>';
+    bankCats().forEach(function (c) {
+      cats += '<button class="chip' + (s.categories.indexOf(c.id) >= 0 ? ' on' : '') + '" data-action="toggleCat" data-v="' + c.id + '">' + c.icon + ' ' + esc(c.name) + '</button>';
+    });
+    if (s.customWords) {
+      customCats().forEach(function (c) {
+        cats += '<button class="chip' + (s.categories.indexOf(c.id) >= 0 ? ' on' : '') + '" data-action="toggleCat" data-v="' + esc(c.id) + '">✏️ ' + esc(c.name) + '</button>';
+      });
+    }
+    return '<div class="card stack"><div><h3>Difficulty</h3>' + chipRow('difficulty', [['easy', '🟢 Easy'], ['medium', '🟡 Medium'], ['hard', '🔴 Hard'], ['mixed', '🎲 Mixed']], s.difficulty) + '</div>' +
+      '<div><h3>Categories</h3><div class="chips">' + cats + '</div>' +
+      '<p class="hint ' + (chk.ok ? '' : 'err') + '" style="margin-top:8px">' +
+      (chk.ok ? chk.active + ' words available' + (chk.skipped ? ' (' + chk.skipped + ' too long to draw were skipped)' : '') : esc(chk.message)) + '</p></div></div>';
+  }
+
+  function viewParty() {
+    pruneCategories();
+    var chk = WordSelector.check(app.settings, app.custom);
+    return '<div class="page">' + topbar('Party mode', 'home') +
+      '<div class="card stack"><div><h3>Rounds</h3><div class="hint" style="margin-bottom:6px">Pass the phone round. Everyone draws once per round.</div>' + presetPicker('partyRounds', 'rounds') + '</div>' +
+      '<div><h3>Drawing time</h3>' + presetPicker('duration', 'seconds') + '</div></div>' +
+      wordPicker(chk) +
+      '<div class="footer-bar"><button class="btn ok big"' + (chk.ok ? '' : ' disabled') + ' data-action="startParty">🎉 Start party</button></div></div>';
+  }
+
   function viewSetup() {
     pruneCategories();
     var s = app.settings;
@@ -295,19 +335,7 @@
     h += '<div class="card stack"><div><h3>Rounds</h3><div class="hint" style="margin-bottom:6px">Every player draws once per round.</div>' + presetPicker('rounds', 'rounds') + '</div>' +
       '<div><h3>Drawing time</h3>' + presetPicker('duration', 'seconds') + '</div></div>';
 
-    var cats = '<button class="chip' + (!s.categories.length ? ' on' : '') + '" data-action="catAll">🌈 All</button>';
-    bankCats().forEach(function (c) {
-      cats += '<button class="chip' + (s.categories.indexOf(c.id) >= 0 ? ' on' : '') + '" data-action="toggleCat" data-v="' + c.id + '">' + c.icon + ' ' + esc(c.name) + '</button>';
-    });
-    if (s.customWords) {
-      customCats().forEach(function (c) {
-        cats += '<button class="chip' + (s.categories.indexOf(c.id) >= 0 ? ' on' : '') + '" data-action="toggleCat" data-v="' + esc(c.id) + '">✏️ ' + esc(c.name) + '</button>';
-      });
-    }
-    h += '<div class="card stack"><div><h3>Difficulty</h3>' + chipRow('difficulty', [['easy', '🟢 Easy'], ['medium', '🟡 Medium'], ['hard', '🔴 Hard'], ['mixed', '🎲 Mixed']], s.difficulty) + '</div>' +
-      '<div><h3>Categories</h3><div class="chips">' + cats + '</div>' +
-      '<p class="hint ' + (chk.ok ? '' : 'err') + '" style="margin-top:8px">' +
-      (chk.ok ? chk.active + ' words available' + (chk.skipped ? ' (' + chk.skipped + ' too long to draw were skipped)' : '') : esc(chk.message)) + '</p></div></div>';
+    h += wordPicker(chk);
 
     var scoring = numField('Points for finding the word (max)', 'points', 'points', 'The finder gets 40–100% of this depending on how fast they were.') +
       numField('Artist loses when nobody finds it', 'noFindPenalty', 'points lost', '0 = none. The artist loses nothing when someone finds it.') +
@@ -350,7 +378,7 @@
       return '<div class="card mode-detail"><div class="row"><span class="big-emoji" style="font-size:2.6rem">' + m.icon + '</span><div><h3>' + m.name + '</h3><div class="hint">' + m.tag + '</div></div></div>' +
         '<p style="margin:10px 0">' + m.about + '</p><h4>How it works</h4><ol class="steps">' + m.how.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol>' +
         '<h4>Customizable rules</h4><p class="hint">' + m.uses + '</p><h4>Best for</h4><p class="hint">' + m.best + '</p>' +
-        '<button class="btn primary block" style="margin-top:12px" data-action="useMode" data-v="' + m.id + '">' + (m.id === 'challenge' ? 'Turn on Challenge' : 'Go to game options') + ' →</button></div>';
+        '<button class="btn primary block" style="margin-top:12px" data-action="useMode" data-v="' + m.id + '">' + (m.id === 'challenge' ? 'Turn on Challenge' : m.id === 'party' ? 'Set up a party' : 'Go to game options') + ' →</button></div>';
     }).join('');
     return '<div class="page">' + topbar('Game modes', app.modesBack || 'home') +
       '<p class="hint">Every rule can be tweaked in Game options.</p>' + cards +
@@ -472,11 +500,21 @@
   }
 
   function viewPass(g) {
+    if (isParty(g)) return viewPartyPass(g);
     var pl = g.players[g.turn.drawer];
     return '<div class="pass-screen" ' + teamStyle(pl) + '><div class="big-emoji">📱</div>' +
       '<h1>Pass the device to ' + esc(pl.name) + '</h1>' +
       '<p class="note">🙈 Make sure nobody else can see the screen. Your word choices appear right after you tap the button.</p>' +
       '<button class="btn big" data-action="ready">I’m Ready</button></div>';
+  }
+
+  function viewPartyPass(g) {
+    var color = partyColor(g);
+    return '<div class="pass-screen" ' + teamStyle({ color: color }) + '><span class="pill">Round ' + g.round + ' of ' + g.settings.partyRounds + '</span>' +
+      '<div class="big-emoji">📱</div><h1>Your turn to draw!</h1>' +
+      '<p class="note">🙈 Take the phone and make sure nobody else can see the screen.</p>' +
+      '<button class="btn big" data-action="ready">Show my word</button>' +
+      '<button class="btn sm" data-action="quit">Quit game</button></div>';
   }
 
   function challengeBanner(t) {
@@ -510,14 +548,15 @@
   }
 
   function viewDraw(g) {
-    var t = g.turn, team = g.players[t.drawer], c = Game.challengeOf(t.challenge);
+    var party = isParty(g);
+    var t = g.turn, team = party ? { name: 'Draw it!', color: partyColor(g) } : g.players[t.drawer], c = Game.challengeOf(t.challenge);
     var colors = PALETTE.map(function (p) {
       return '<button class="color" style="background:' + p[0] + '" data-action="color" data-v="' + p[0] + '" aria-label="' + p[1] + '"></button>';
     }).join('');
     var st = g.settings;
     return '<div class="draw" ' + teamStyle(team) + '>' +
       '<div class="draw-bar"><button class="icon-btn" data-action="quit" aria-label="Quit game">✕</button>' +
-      '<div class="who"><span>' + esc(team.name) + '</span><small>Round ' + t.round + '/' + g.settings.rounds + '</small></div>' +
+      '<div class="who"><span>' + esc(team.name) + '</span><small>Round ' + t.round + '/' + totalRounds(g) + '</small></div>' +
       '<div class="timer" id="timer" role="timer" aria-live="off">' + U.fmtTime(g.settings.duration) + '</div>' +
       (st.allowPause ? '<button class="icon-btn" id="pauseBtn" data-action="pause" aria-label="Pause (Space)">⏸</button>' : '') +
       (PartyFullscreen.supported ? '<button class="icon-btn" data-fs-toggle aria-label="Full screen (F)" title="Full screen (F)">⛶</button>' : '') +
@@ -538,8 +577,11 @@
       '<div class="sizerow"><input type="range" id="sizeRange" min="' + SIZE_RANGE[0] + '" max="' + SIZE_RANGE[1] + '" value="' + app.brush + '" data-bind="penSize" aria-label="Line thickness">' +
       '<span class="size-preview"><span class="dot" id="sizeDot"></span></span></div>' +
       '<div class="toolrow colorrow">' + colors + '<input type="color" value="#111111" data-bind="penColor" aria-label="Custom colour"></div></div>' +
-      '<div class="actions" style="grid-template-columns:' + (st.allowSkip ? '2fr 1fr 1fr' : '2fr 1fr') + '"><button class="btn ok" data-action="found">✅ Someone got it!</button>' +
-      (st.allowSkip ? '<button class="btn" data-action="skip">⏭ Skip Word</button>' : '') + '<button class="btn danger" data-action="timeup">⏰ Time’s Up</button></div></div></div>';
+      (party
+        ? '<div class="actions" style="grid-template-columns:1fr"><button class="btn ok" data-action="done">✅ Done</button></div>'
+        : '<div class="actions" style="grid-template-columns:' + (st.allowSkip ? '2fr 1fr 1fr' : '2fr 1fr') + '"><button class="btn ok" data-action="found">✅ Someone got it!</button>' +
+          (st.allowSkip ? '<button class="btn" data-action="skip">⏭ Skip Word</button>' : '') + '<button class="btn danger" data-action="timeup">⏰ Time’s Up</button></div>') +
+      '</div></div>';
   }
 
   function viewPick(g) {
@@ -555,7 +597,19 @@
       '<div class="stack" style="width:100%">' + btns + '<button class="btn block" data-action="pickNone">Nobody actually got it</button></div></div>';
   }
 
+  function viewPartyResult(g) {
+    var t = g.turn, last = g.round >= g.settings.partyRounds;
+    return '<div class="page center"><div class="card result-hero" style="width:100%"><div class="big-emoji">' + (t.outcome === 'done' ? '🎨' : '⏰') + '</div>' +
+      '<h2>' + (t.outcome === 'done' ? 'Nice drawing!' : 'Time’s up!') + '</h2>' +
+      '<p class="muted" style="margin-top:8px">The word was</p><div class="word">' + esc(t.word) + '</div>' +
+      '<p class="hint">Round ' + g.round + ' of ' + g.settings.partyRounds + '</p></div>' +
+      '<button class="btn primary big block" data-action="next">📱 Next person</button>' +
+      '<button class="btn big block" data-action="nextRound">' + (last ? '🏁 Everyone’s drawn: finish' : '🔁 Everyone’s drawn: round ' + (g.round + 1)) + '</button>' +
+      '<button class="btn ghost block" data-action="quit">Quit game</button></div>';
+  }
+
   function viewResult(g) {
+    if (isParty(g)) return viewPartyResult(g);
     var t = g.turn, drawer = g.players[t.drawer];
     var head, emoji;
     if (t.outcome === 'found') { emoji = '🎉'; head = esc(g.players[t.finder].name) + ' got it!'; }
@@ -587,6 +641,13 @@
   }
 
   function viewOver(g) {
+    if (isParty(g)) {
+      return '<div class="confetti" id="confetti" aria-hidden="true"></div><div class="page center">' +
+        '<div class="trophy">🎉</div><h1>That’s a wrap!</h1>' +
+        '<p class="muted">' + (g.turnIndex + 1) + ' drawings in ' + g.round + (g.round === 1 ? ' round.' : ' rounds.') + '</p>' +
+        '<button class="btn primary big block" data-action="playAgain">🔁 Play again</button>' +
+        '<button class="btn ghost block" data-action="goHome">🏠 Return home</button></div>';
+    }
     var rank = Scoring.ranking(g.players);
     var winners = rank.filter(function (r) { return r.rank === 1; });
     var tie = winners.length > 1;
@@ -610,7 +671,7 @@
 
   var VIEWS = {
     home: viewHome, players: viewPlayers, setup: viewSetup, howto: viewHowto,
-    settings: viewSettings, words: viewWords, rules: viewRules, scores: viewScores, modes: viewModes,
+    settings: viewSettings, party: viewParty, words: viewWords, rules: viewRules, scores: viewScores, modes: viewModes,
     intro: viewIntro, pass: viewPass, choose: viewChoose, reveal: viewReveal, draw: viewDraw, pick: viewPick, result: viewResult, over: viewOver
   };
   var MOUNTS = { reveal: mountReveal, draw: mountDraw, over: mountOver, words: mountWords };
@@ -772,7 +833,7 @@
     var rem = app.timer ? app.timer.remaining() : 0;
     stopTimer();
     if (!Game.finishTurn(g, outcome, rem)) return;
-    Sound.play(outcome === 'found' ? 'correct' : outcome === 'skip' ? 'skip' : 'buzz');
+    Sound.play(outcome === 'found' || outcome === 'done' ? 'correct' : outcome === 'skip' ? 'skip' : 'buzz');
     commit();
   }
 
@@ -819,6 +880,7 @@
     openModes: function (el) { app.modesBack = el.getAttribute('data-from') || 'home'; app.screen = 'modes'; render(); },
     useMode: function (el) {
       var id = el.getAttribute('data-v'), st = app.settings;
+      if (id === 'party') { app.screen = 'party'; render(); return; }
       if (id === 'challenge') { st.challenge = true; saveSettings(); toast('Challenge add-on turned on'); }
       app.screen = 'setup'; render();
     },
@@ -866,7 +928,7 @@
       var key = el.getAttribute('data-key'), v = el.getAttribute('data-v'), s = app.settings;
       if (v === 'custom') { app.ui.custom[key] = true; render(); return; }
       app.ui.custom[key] = false;
-      if (['rounds', 'duration', 'revealSecs', 'challengeChance'].indexOf(key) >= 0) v = parseInt(v, 10);
+      if (['rounds', 'partyRounds', 'duration', 'revealSecs', 'challengeChance'].indexOf(key) >= 0) v = parseInt(v, 10);
       s[key] = v;
       saveSettings(); render();
     },
@@ -898,6 +960,13 @@
       app.screen = 'rules'; app.ui = freshUi();
       commit();
     },
+    startParty: function () {
+      var c = WordSelector.check(app.settings, app.custom);
+      if (!c.ok) { toast(c.message); return; }
+      app.game = Game.createParty(app.settings); app.saved = null;
+      app.screen = 'game'; app.ui = freshUi();
+      commit();
+    },
     hideRules: function () { app.screen = 'game'; render(); },
 
     /* ---- turn flow ---- */
@@ -919,6 +988,7 @@
     found: function () { endTurn('found'); },
     skip: function () { endTurn('skip'); },
     timeup: function () { endTurn('timeup'); },
+    done: function () { endTurn('done'); },
     pickFinder: function (el) {
       if (!app.game || app.game.phase !== 'pick') return;
       if (Game.pickFinder(app.game, +el.getAttribute('data-i'))) { Sound.play('correct'); commit(); }
@@ -928,14 +998,15 @@
       if (Game.pickFinder(app.game, null)) { Sound.play('buzz'); commit(); }
     },
     next: function () { if (Game.next(app.game)) commit(); },
+    nextRound: function () { if (Game.next(app.game, true)) commit(); },
     showScores: function () { app.screen = 'scores'; render(); },
     hideScores: function () { app.screen = 'game'; render(); },
     quit: function () {
       var release = holdTimer();
-      confirmBox({ title: 'Quit this game?', text: 'Scores and progress will be lost.', ok: 'Quit game', cancel: 'Keep playing', danger: true,
+      confirmBox({ title: 'Quit this game?', text: isParty(app.game) ? 'The party will end.' : 'Scores and progress will be lost.', ok: 'Quit game', cancel: 'Keep playing', danger: true,
         onOk: endGameToHome, onCancel: release });
     },
-    playAgain: function () { app.game = null; app.screen = 'setup'; render(); },
+    playAgain: function () { var to = isParty(app.game) ? 'party' : 'setup'; app.game = null; app.screen = to; render(); },
     goHome: function () { app.game = null; app.screen = 'home'; render(); },
 
     /* ---- drawing tools ---- */

@@ -4,6 +4,10 @@
    Every transition checks the current phase first and returns false when it is wrong, so repeated
    clicks can never score a turn twice.
 
+   Party mode (state.mode 'party'): no players or scores, just a word to draw for whoever holds the phone.
+   state.phase:  pass -> reveal -> draw -> result -> next person's pass ... -> over
+   The number of players is unknown, so the group says when a round is over (next(st, true)).
+
    PRIVACY: the secret word lives in state.turn.word only between "choose" and "result". serialize()
    never writes it to storage during those phases. "Used" words are remembered as hashes. */
 (function (global) {
@@ -29,7 +33,7 @@
     for (var i = 0; i < MAX_PLAYERS; i++) players.push({ name: 'Player ' + (i + 1), color: COLORS[i] });
     return {
       playerCount: 4, players: players,
-      rounds: 2, duration: 60, difficulty: 'mixed', categories: [],
+      rounds: 2, partyRounds: 3, duration: 60, difficulty: 'mixed', categories: [],
       points: 10, noFindPenalty: 5, skipPenalty: 0, difficultyMultiplier: false, winTarget: 0,
       customWords: true, challenge: false, revealSecs: 8,
       autoStart: true, allowSkip: true, allowPause: true, allowUndo: true, allowShapes: true, allowEraser: true,
@@ -44,6 +48,7 @@
     var s = d;
     s.playerCount = U.toInt(raw.playerCount, d.playerCount, MIN_PLAYERS, MAX_PLAYERS);
     s.rounds = U.toInt(raw.rounds, d.rounds, 1, 30);
+    s.partyRounds = U.toInt(raw.partyRounds, d.partyRounds, 1, 30);
     s.duration = U.toInt(raw.duration, d.duration, 10, 600);
     s.difficulty = DIFFICULTIES.indexOf(raw.difficulty) >= 0 ? raw.difficulty : d.difficulty;
     s.categories = Array.isArray(raw.categories)
@@ -122,6 +127,20 @@
     return st;
   }
 
+  function newPartyTurn(st) {
+    st.turn = { index: st.turnIndex, round: st.round, word: null, category: '', difficulty: '', challenge: null, challengeColor: null, outcome: null };
+    st.phase = 'pass';
+  }
+
+  function createParty(settings) {
+    var st = {
+      v: 2, id: U.uid(), mode: 'party', settings: sanitizeSettings(settings),
+      round: 1, turnIndex: 0, phase: 'pass', turn: null, used: [], recycled: false
+    };
+    newPartyTurn(st);
+    return st;
+  }
+
   /* ---------------------------------------------------------------- transitions */
 
   function toPass(st) {
@@ -130,14 +149,15 @@
     return true;
   }
 
-  /** "I'm ready": offer the artist three words to choose from. */
+  /** "I'm ready": offer the artist three words to choose from. In party mode one word is given straight away. */
   function ready(st, custom) {
     if (st.phase !== 'pass') return false;
-    var opts = global.WordSelector.options(st.settings, custom, st.settings.avoidRepeats ? st.used : [], 3);
+    var party = st.mode === 'party';
+    var opts = global.WordSelector.options(st.settings, custom, st.settings.avoidRepeats ? st.used : [], party ? 1 : 3);
     if (!opts.length) return false;
     st.turn.options = opts;
     st.phase = 'choose';
-    return true;
+    return party ? chooseWord(st, 0) : true;
   }
 
   /** The artist picks one of the offered words and moves to the reveal screen. */
@@ -169,10 +189,17 @@
     st.phase = 'result';
   }
 
-  /** outcome: 'found' | 'timeup' | 'skip'. 'found' moves on to "pick" so the artist names who guessed it. */
+  /** outcome: 'found' | 'timeup' | 'skip'. 'found' moves on to "pick" so the artist names who guessed it.
+      Party mode: 'done' | 'timeup'. */
   function finishTurn(st, outcome, remainingMs) {
     if (st.phase !== 'draw') return false;
     var t = st.turn;
+    if (st.mode === 'party') {
+      if (outcome !== 'done' && outcome !== 'timeup') return false;
+      t.outcome = outcome;
+      st.phase = 'result';
+      return true;
+    }
     if (t.scored || ['found', 'timeup', 'skip'].indexOf(outcome) < 0) return false;
     if (outcome === 'skip' && !st.settings.allowSkip) return false;
     var dur = st.settings.duration * 1000;
@@ -222,8 +249,18 @@
     return true;
   }
 
-  function next(st) {
+  /** endRound is only used in party mode: everyone has drawn, so start the next round (or finish). */
+  function next(st, endRound) {
     if (st.phase !== 'result') return false;
+    if (st.mode === 'party') {
+      if (endRound) {
+        if (st.round >= st.settings.partyRounds) { st.phase = 'over'; return true; }
+        st.round++;
+      }
+      st.turnIndex++;
+      newPartyTurn(st);
+      return true;
+    }
     var target = st.settings.winTarget, endOfRound = (st.turnIndex + 1) % st.players.length === 0;
     var reached = target > 0 && endOfRound && st.players.some(function (t) { return t.score >= target; });
     if (st.turnIndex + 1 >= st.totalTurns || reached) { st.phase = 'over'; return true; }
@@ -240,9 +277,16 @@
     return copy;
   }
 
+  function isValidParty(st) {
+    if (['pass', 'reveal', 'draw', 'result', 'over'].indexOf(st.phase) < 0) return false;
+    if (!(st.round >= 1) || !(st.turnIndex >= 0) || !Array.isArray(st.used) || !st.turn) return false;
+    return !(st.phase === 'result' || st.phase === 'over') || typeof st.turn.word === 'string';
+  }
+
   function isValid(st) {
     try {
       if (!st || st.v !== 2 || typeof st.settings !== 'object') return false;
+      if (st.mode === 'party') return isValidParty(st);
       if (!Array.isArray(st.players) || st.players.length < MIN_PLAYERS || st.players.length > MAX_PLAYERS) return false;
       var ok = st.players.every(function (t) {
         return t && typeof t.name === 'string' && U.isHex(t.color) && isFinite(t.score);
@@ -262,7 +306,7 @@
   function restore(st) {
     if (!isValid(st)) return null;
     st.settings = sanitizeSettings(st.settings);
-    if (SECRET_PHASES.indexOf(st.phase) >= 0) newTurn(st);
+    if (SECRET_PHASES.indexOf(st.phase) >= 0) { if (st.mode === 'party') newPartyTurn(st); else newTurn(st); }
     return st;
   }
 
@@ -274,7 +318,7 @@
   global.Game = {
     MAX_PLAYERS: MAX_PLAYERS, MIN_PLAYERS: MIN_PLAYERS, COLORS: COLORS, CHALLENGES: CHALLENGES,
     defaultSettings: defaultSettings, sanitizeSettings: sanitizeSettings,
-    create: create,
+    create: create, createParty: createParty,
     toPass: toPass, ready: ready, chooseWord: chooseWord, startDrawing: startDrawing, finishTurn: finishTurn,
     pickFinder: pickFinder, next: next,
     serialize: serialize, isValid: isValid, restore: restore, challengeOf: challengeOf

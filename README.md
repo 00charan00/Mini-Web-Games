@@ -149,6 +149,10 @@ Features: 2–12 players with custom names; configurable rounds, time, difficult
 a full drawing board (pencil, eraser, sizes, palette, undo/redo, clear); pass-and-play privacy screens; custom words;
 light/dark theme; optional sound; keyboard shortcuts. Code lives in `js/pictionary/` and `css/pictionary/`.
 
+**Party mode:** no names, points or leaderboard. Choose the number of rounds (plus drawing time, difficulty and
+categories), then pass the phone round: each person gets one secret word and draws it. The app doesn't count players,
+so tap *Everyone's drawn* to move on to the next round.
+
 ## Word database (Pictionary)
 
 Pictionary uses the shared word bank (`js/words.js`, unmodified).
