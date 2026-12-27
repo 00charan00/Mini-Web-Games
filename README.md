@@ -140,8 +140,14 @@ they keep the old version.
 
 ### Visitor log
 
-[middleware.js](middleware.js) prints the IP address and page to the Vercel logs when someone opens the site, for example
-`[visit] ip=203.0.113.7 page=/headsup`. See them in the Vercel dashboard under **Logs** (search for `[visit]`), or run
+[middleware.js](middleware.js) prints one line to the Vercel logs when someone opens the site:
+
+```
+[visit] ip=203.0.113.7 page=/headsup city="Chennai" country=IN device=Android browser=Chrome from=instagram.com
+```
+
+City and country are guessed from the IP address, so the city is often wrong. `from` is blank (`-`) for many apps, and
+iPads usually show up as `Mac`. See them in the Vercel dashboard under **Logs** (search for `[visit]`), or run
 `vercel logs`. Returning players open the saved offline copy, which shows as `page=offline-copy` when they are online;
 fully offline visits can't be logged. Everyone on the same Wi-Fi usually shares one IP address. It does nothing locally.
 
@@ -151,7 +157,7 @@ The game works in current versions of Chrome, Safari (iOS and macOS), Firefox, E
 
 ## Privacy
 
-Nothing you enter leaves the device: the games make no network requests after the page loads. When the site is opened, the server logs the visitor's IP address and the page (see *Visitor log*). Player names and settings stay in your browser's `localStorage`. The game in progress lives only in `sessionStorage` and is cleared when you quit.
+Nothing you enter leaves the device: the games make no network requests after the page loads. When the site is opened, the server logs the visitor's IP address, the page, approximate city and country, device type, browser and the website they came from (see *Visitor log*). Player names and settings stay in your browser's `localStorage`. The game in progress lives only in `sessionStorage` and is cleared when you quit.
 
 ---
 
