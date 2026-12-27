@@ -515,13 +515,12 @@
       return '<button class="color" style="background:' + p[0] + '" data-action="color" data-v="' + p[0] + '" aria-label="' + p[1] + '"></button>';
     }).join('');
     var st = g.settings;
-    var fs = (document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)
-      ? '<button class="tool pc-only" data-action="fullscreen" aria-label="Toggle fullscreen (F)" title="Fullscreen (F)">⛶</button>' : '';
     return '<div class="draw" ' + teamStyle(team) + '>' +
       '<div class="draw-bar"><button class="icon-btn" data-action="quit" aria-label="Quit game">✕</button>' +
       '<div class="who"><span>' + esc(team.name) + '</span><small>Round ' + t.round + '/' + g.settings.rounds + '</small></div>' +
       '<div class="timer" id="timer" role="timer" aria-live="off">' + U.fmtTime(g.settings.duration) + '</div>' +
       (st.allowPause ? '<button class="icon-btn" id="pauseBtn" data-action="pause" aria-label="Pause (Space)">⏸</button>' : '') +
+      (PartyFullscreen.supported ? '<button class="icon-btn" data-fs-toggle aria-label="Full screen (F)" title="Full screen (F)">⛶</button>' : '') +
       '<div class="timer-track" id="track"><i id="trackFill"></i></div></div>' +
       (c ? '<div class="challenge-pill">' + c.icon + ' ' + esc(c.text) + '</div>' : '') +
       '<div class="hint-bar"><div class="hint-word" id="hintWord" aria-label="Word hint"></div><small>' + hintCounts(t.word) + ' letters</small></div>' +
@@ -535,7 +534,7 @@
       '<button class="tool" data-action="tool" data-v="ellipse" aria-label="Circle">◯</button>' +
       '<button class="tool" data-action="tool" data-v="triangle" aria-label="Triangle">△</button>' : '') +
       (st.allowUndo ? '<button class="tool" data-action="undo" aria-label="Undo">↶</button><button class="tool" data-action="redo" aria-label="Redo">↷</button>' : '') +
-      '<button class="tool" data-action="clear" aria-label="Clear canvas">🗑️</button>' + fs + '</div>' +
+      '<button class="tool" data-action="clear" aria-label="Clear canvas">🗑️</button></div>' +
       '<div class="sizerow"><input type="range" id="sizeRange" min="' + SIZE_RANGE[0] + '" max="' + SIZE_RANGE[1] + '" value="' + app.brush + '" data-bind="penSize" aria-label="Line thickness">' +
       '<span class="size-preview"><span class="dot" id="sizeDot"></span></span></div>' +
       '<div class="toolrow colorrow">' + colors + '<input type="color" value="#111111" data-bind="penColor" aria-label="Custom colour"></div></div>' +
@@ -803,30 +802,9 @@
 
   function endGameToHome() {
     stopTimer();
-    setFullscreen(false);
     app.game = null; app.screen = 'home';
     GameStorage.clearGame(); app.saved = null;
     render();
-  }
-
-  function isFullscreen() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
-
-  /** Only works from a tap or key press. Browsers without it (e.g. iPhone Safari) are left as they are. */
-  function setFullscreen(on) {
-    var d = document, el = d.documentElement;
-    if (on === isFullscreen()) return;
-    var f = on ? (el.requestFullscreen || el.webkitRequestFullscreen) : (d.exitFullscreen || d.webkitExitFullscreen);
-    if (!f) return;
-    try {
-      var p = f.call(on ? el : d);
-      if (p && p.catch) p.catch(function () { /* refused: fullscreen is optional */ });
-    } catch (e) { /* fullscreen is optional */ }
-  }
-  function toggleFullscreen() { setFullscreen(!isFullscreen()); }
-
-  /** Phones and tablets: hide the browser and system bars so the drawing board gets the whole screen. */
-  function goFullscreenOnTouch() {
-    if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) setFullscreen(true);
   }
 
   /* ================================================================== actions */
@@ -926,7 +904,7 @@
     toPass: function () { if (Game.toPass(app.game)) commit(); },
     ready: function () {
       if (!app.game) return;
-      goFullscreenOnTouch();
+      PartyFullscreen.auto();
       if (app.game.phase === 'intro') Game.toPass(app.game);
       if (app.game.phase !== 'pass') return;
       if (!Game.ready(app.game, app.custom)) { toast('No words match these settings. Change the difficulty or categories.'); return; }
@@ -934,10 +912,10 @@
       commit();
     },
     chooseWord: function (el) {
-      goFullscreenOnTouch(); // again, in case it was swiped away
+      PartyFullscreen.auto();
       if (app.game && Game.chooseWord(app.game, +el.getAttribute('data-i'))) { Sound.play('click'); commit(); }
     },
-    startDraw: function (el) { if (el) goFullscreenOnTouch(); if (Game.startDrawing(app.game)) commit(); },
+    startDraw: function (el) { if (el) PartyFullscreen.auto(); if (Game.startDrawing(app.game)) commit(); },
     found: function () { endTurn('found'); },
     skip: function () { endTurn('skip'); },
     timeup: function () { endTurn('timeup'); },
@@ -958,7 +936,7 @@
         onOk: endGameToHome, onCancel: release });
     },
     playAgain: function () { app.game = null; app.screen = 'setup'; render(); },
-    goHome: function () { setFullscreen(false); app.game = null; app.screen = 'home'; render(); },
+    goHome: function () { app.game = null; app.screen = 'home'; render(); },
 
     /* ---- drawing tools ---- */
     pause: function () { if (app.game && app.game.settings.allowPause) setPaused(!app.ui.paused); },
@@ -975,7 +953,6 @@
       confirmBox({ title: 'Clear the whole drawing?', text: 'This can’t be undone.', ok: 'Clear it', danger: true,
         onOk: function () { if (app.board) app.board.clear(); release(); }, onCancel: release });
     },
-    fullscreen: toggleFullscreen,
 
     /* ---- custom words ---- */
     addWords: function () {
@@ -1084,8 +1061,8 @@
       if (cfg.allowUndo !== false && e.ctrlKey && k === 'y') { e.preventDefault(); app.board.redo(); return; }
       if (e.key === ' ') { e.preventDefault(); if (cfg.allowPause !== false) setPaused(!app.ui.paused); return; }
     }
-    if (k === 'f' && !e.ctrlKey && (document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)) {
-      e.preventDefault(); toggleFullscreen();
+    if (k === 'f' && !e.ctrlKey && PartyFullscreen.supported) {
+      e.preventDefault(); PartyFullscreen.toggle();
     }
   });
   // Space would also "click" a focused button on key-up; swallow it while drawing.
