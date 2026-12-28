@@ -13,7 +13,7 @@
   var tilt = { on: false, seen: false, detector: G.tiltDetector() };
 
   var kit = PartyKit.create({
-    prefix: 'headsUp:', icon: 'assets/headsup/icon.svg', sound: true, min: G.MIN_PLAYERS, max: G.MAX_PLAYERS,
+    prefix: 'headsUp:', icon: 'assets/headsup/icon.svg', min: G.MIN_PLAYERS, max: G.MAX_PLAYERS,
     settings: function () { return app.settings; }, saveSettings: function () { kit.set('settings', app.settings); },
     render: function () { render(); }, actions: function () { return actions; }, onHide: onHide
   });

@@ -1,9 +1,9 @@
-/* Tiny synthesized sound effects (Web Audio, no files). Disabled unless the player turns sound on. */
+/* Tiny synthesized sound effects (Web Audio, no files). On unless the player turns sound off. */
 (function (global) {
   'use strict';
 
   var ctx = null;
-  var Sound = { enabled: false };
+  var Sound = { enabled: true };
 
   function audio() {
     if (!ctx) {

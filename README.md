@@ -185,7 +185,7 @@ out, the artist loses points (default 5) and nobody else loses anything. All of 
 
 Features: 2–12 players with custom names; configurable rounds, time, difficulty, categories and points; Challenge add-on;
 a full drawing board (pencil, eraser, sizes, palette, undo/redo, clear); pass-and-play privacy screens; custom words;
-light/dark theme; optional sound; keyboard shortcuts. Code lives in `js/pictionary/` and `css/pictionary/`.
+light/dark theme; sound effects (on by default); keyboard shortcuts. Code lives in `js/pictionary/` and `css/pictionary/`.
 
 **Party mode:** no names, points or leaderboard. Choose the number of rounds (plus drawing time, difficulty and
 categories), then pass the phone round: each person picks one of three secret words and draws it. For playing with the

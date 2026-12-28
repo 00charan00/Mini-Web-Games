@@ -7,7 +7,7 @@
   var COLORS = ['#ef476f', '#118ab2', '#06b57f', '#f4b400', '#8e5cf5', '#ff7a3d', '#ec4899', '#1d4ed8', '#0f766e', '#b45309', '#64748b', '#be123c'];
 
   /**
-   * opts: prefix (storage), icon (shown on the home screen), sound (on by default?), settings() → the live settings object, saveSettings(),
+   * opts: prefix (storage), icon (shown on the home screen), settings() → the live settings object, saveSettings(),
    * render(), actions() → the click handlers by name, min / max players, onHide() when the app goes to the background.
    */
   function create(opts) {
@@ -38,8 +38,7 @@
       var meta = doc.querySelector('meta[name="theme-color"]');
       if (meta) meta.setAttribute('content', t === 'dark' ? '#14152b' : '#fff7e6');
     }
-    var savedSound = get('sound');
-    Sound.enabled = typeof savedSound === 'boolean' ? savedSound : !!opts.sound;
+    Sound.enabled = get('sound') !== false; // on unless the player turned it off
     setTheme(theme());
 
     /* ---------- toast & dialogs ---------- */

@@ -361,7 +361,7 @@
     h += group('words', '✏️ Words & sound',
       toggleRow('avoidRepeats', '🔁 Avoid repeating words', s.avoidRepeats, 'Off lets the same word come up again.') +
       toggleRow('customWords', '✏️ Custom words', s.customWords, app.custom.length + ' saved · <a href="#" data-action="nav" data-to="words" style="color:var(--primary);font-weight:800">manage</a>') +
-      toggleRow('sound', '🔊 Sound effects', Sound.enabled, 'Off by default.'));
+      toggleRow('sound', '🔊 Sound effects', Sound.enabled, 'On by default.'));
 
     var rows = ruleRows(s).map(function (r) { return '<div class="row between" style="padding:6px 0;border-bottom:1px dashed var(--border)"><span class="muted">' + r[0] + '</span><b style="text-align:right">' + r[1] + '</b></div>'; }).join('');
     h += group('summary', '📋 Rules in effect', rows);
@@ -444,7 +444,7 @@
     return '<div class="page">' + topbar('Settings', 'home') +
       '<div class="card">' +
       toggleRow('theme', '🌙 Dark theme', currentTheme() === 'dark', 'Remembered on this device.') +
-      toggleRow('sound', '🔊 Sound effects', Sound.enabled, 'Off by default.') +
+      toggleRow('sound', '🔊 Sound effects', Sound.enabled, 'On by default.') +
       toggleRow('confirmTaps', '👆 Confirm turn buttons', app.settings.confirmTaps, 'Asks before picking a word, Done, Skip and Someone got it.') + '</div>' +
       '<div class="card"><h3>Words</h3><p class="hint">Words come from the Impostor Who word bank (' + total + ' drawable words). Add your own too: they are stored only on this device.</p>' +
       '<button class="btn block" style="margin-top:10px" data-action="nav" data-to="words">✏️ Custom words (' + app.custom.length + ')</button></div>' +
@@ -908,7 +908,7 @@
         onOk: function () {
           DataManager.clearGame('pictionary');
           app.settings = Game.defaultSettings(); app.custom = []; app.saved = null; app.ui = freshUi();
-          Sound.enabled = false;
+          Sound.enabled = true;
           setTheme((window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light');
           render(); toast('All Pictionary data cleared');
         } });
@@ -918,7 +918,7 @@
         onOk: function () {
           GameStorage.resetSettings();
           app.settings = Game.defaultSettings(); app.ui = freshUi();
-          Sound.enabled = false;
+          Sound.enabled = true;
           setTheme((window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light');
           render(); toast('Settings reset');
         } });
@@ -1190,7 +1190,7 @@
     app.custom = loadCustom();
     var theme = GameStorage.get('theme');
     if (theme === 'dark' || theme === 'light') setTheme(theme); else setTheme(currentTheme());
-    Sound.enabled = GameStorage.get('sound') === true;
+    Sound.enabled = GameStorage.get('sound') !== false;
     var saved = GameStorage.loadGame();
     if (saved) {
       app.saved = Game.restore(saved);

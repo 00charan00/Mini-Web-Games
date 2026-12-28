@@ -15,7 +15,7 @@
   var board = null, timer = null, paused = false, lastSec = -1;
 
   var kit = PartyKit.create({
-    prefix: 'drawPass:', icon: 'assets/drawpass/icon.svg', sound: false, min: G.MIN_PLAYERS, max: G.MAX_PLAYERS,
+    prefix: 'drawPass:', icon: 'assets/drawpass/icon.svg', min: G.MIN_PLAYERS, max: G.MAX_PLAYERS,
     settings: function () { return app.settings; }, saveSettings: function () { kit.set('settings', app.settings); },
     render: function () { render(); }, actions: function () { return actions; }, onHide: function () { setPaused(true); }
   });
