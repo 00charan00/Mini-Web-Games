@@ -45,7 +45,7 @@ The scripts are plain IIFEs that load in a fixed order from `index.html` and com
 - A player's secret is only put into the DOM (in `[data-secret]` nodes) while its owner holds the card open. It is wiped when the card closes, when a screen exits, and when the app goes to the background.
 - Nothing the whole room can hear, feel or read may depend on a role: reveal sound and vibration, word skipping and the "player left" dialog are identical for crew and impostors.
 - Because transient reveal/vote state is never persisted, a refresh always lands on a face-down or "pass the phone" screen.
-- No network requests after load: no analytics, CDNs or external fonts. The only logging is server-side: `middleware.js` (Vercel only) prints the visitor's IP, page, approximate city and country, device type, browser and referring site when the site is opened. The hub footer only says "visits are logged", without details (owner's choice); the README lists them. If you log anything else, update the README. Never log names, words or game data. If you add a page, add it to its `matcher`.
+- No network requests after load: no analytics, CDNs or external fonts. The only logging is server-side: `middleware.js` (Vercel only) prints the visitor's IP, page, approximate city and country, device type, browser and referring site when the site is opened. The hub footer is only the developer credit (owner's choice), so the logging is described in the README alone. If you log anything else, update the README. Never log names, words or game data. If you add a page, add it to its `matcher`.
 
 ## Conventions
 
