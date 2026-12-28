@@ -1,11 +1,12 @@
 /* Fullscreen for the hub and every game: a button in the top-right corner of every screen.
    A screen with no room for it can render its own [data-fs-toggle] button and hide the floating one.
-   Browsers leave fullscreen on every page change and only allow it from a tap, so the choice is remembered for the
-   tab and applied again on the first tap of the next page. Browsers without it (e.g. iPhone Safari) get no button. */
+   Every page goes fullscreen by itself. Browsers leave it on every page change and only allow it from a tap, so that
+   happens on the first tap, and again after Esc or the back gesture. Only the button turns it off, for this tab.
+   Browsers without it (e.g. iPhone Safari) get no button. */
 (function (global) {
   'use strict';
 
-  var KEY = 'partyGames:fullscreen'; // '1' = wanted, '0' = turned off, missing = no choice yet
+  var KEY = 'partyGames:fullscreen'; // '0' = turned off with the button; anything else = on
   var doc = global.document, root = doc.documentElement;
   var request = root.requestFullscreen || root.webkitRequestFullscreen;
   var exit = doc.exitFullscreen || doc.webkitExitFullscreen;
@@ -36,10 +37,8 @@
     set(on);
   }
 
-  /** For game flow: phones and tablets go fullscreen unless the player turned it off. Call from a tap. */
-  function auto() {
-    if (pref() !== '0' && global.matchMedia && global.matchMedia('(pointer: coarse)').matches) set(true);
-  }
+  /** Goes fullscreen unless the player turned it off. Call from a tap. */
+  function auto() { if (pref() !== '0') set(true); }
 
   global.PartyFullscreen = { supported: supported, toggle: toggle, auto: auto };
   if (!supported) return;
@@ -76,16 +75,11 @@
   doc.body.appendChild(btn);
 
   doc.addEventListener('click', function (e) {
-    var t = e.target.closest ? e.target.closest('[data-fs-toggle], a') : null;
+    var t = e.target.closest ? e.target.closest('[data-fs-toggle], a, input, select') : null; // links leave the page; fields open a keyboard or picker
     if (t && t.hasAttribute('data-fs-toggle')) { toggle(); return; }
-    if (!t && pref() === '1') set(true);
+    if (!t) auto();
   }, true);
 
-  function changed() {
-    sync();
-    // Left with the back gesture or Esc: respect that. The delay skips the exit caused by leaving the page.
-    if (!isOn()) global.setTimeout(function () { if (!isOn()) setPref('0'); }, 400);
-  }
-  doc.addEventListener('fullscreenchange', changed);
-  doc.addEventListener('webkitfullscreenchange', changed);
+  doc.addEventListener('fullscreenchange', sync);
+  doc.addEventListener('webkitfullscreenchange', sync);
 })(window);
