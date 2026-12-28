@@ -42,6 +42,9 @@
   .size-preview { height: 34px; }
   .actions { margin-top: auto; gap: 5px; }
   .actions .btn { min-height: 44px; font-size: .8rem; padding: 4px; }
+  .home { gap: 14px; }
+  .home .logo { font-size: 3rem; }
+  .home-icon { width: 72px; height: 72px; border-radius: 20px; }
   .pass-screen { padding: 14px; gap: 10px; }
   .turn-hero { padding: 16px; }
 }

@@ -1,5 +1,5 @@
 /* Heads-Up Guess: the forehead screen. Everything else comes from css/pictionary/. */
-.hu-stage { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; gap: 6px; background: #4f34c9; color: #fff; transition: background-color .12s; user-select: none; -webkit-user-select: none;
+.hu-stage { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; gap: 6px; background: #15599f; color: #fff; transition: background-color .12s; user-select: none; -webkit-user-select: none;
   padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
 .hu-stage.good { background: #0b7f58; }
 .hu-stage.bad { background: #b45309; }
@@ -12,9 +12,10 @@
 .hu-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .hu-score { min-width: 46px; text-align: right; font-size: 1.5rem; font-weight: 900; }
 .hu-main { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; overflow: hidden; }
-.hu-secret { max-width: 100%; font-weight: 900; line-height: 1.08; }
+.hu-secret { max-width: 100%; font-family: var(--font-title); font-weight: 700; line-height: 1.08; }
 .hu-tip { font-size: 1.5rem; font-weight: 800; }
-.hu-count { font-size: 9rem; font-weight: 900; line-height: 1.1; }
+.hu-count { font-family: var(--font-title); font-size: 9rem; font-weight: 700; line-height: 1.1; animation: hu-pop .35s; }
+@keyframes hu-pop { from { transform: scale(1.5); opacity: .2; } }
 /* centred, clear of the edges where the phone is held */
 .hu-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: min(440px, 80%); margin: 0 auto; }
 .hu-buttons .btn { min-height: 60px; background: rgba(255, 255, 255, .92); color: #1f2340; }

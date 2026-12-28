@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  var $ = U.$, esc = U.esc, G = HeadsUpGame;
+  var $ = U.$, esc = U.esc, G = HeadsUpGame, ico = PartyIcons.get;
   var RECENT_MAX = 800, FLASH_MS = 650;
 
   var app = { screen: 'home', settings: G.defaultSettings(), game: null, recent: [] };
@@ -13,7 +13,7 @@
   var tilt = { on: false, seen: false, detector: G.tiltDetector() };
 
   var kit = PartyKit.create({
-    prefix: 'headsUp:', sound: true, min: G.MIN_PLAYERS, max: G.MAX_PLAYERS,
+    prefix: 'headsUp:', icon: 'assets/headsup/icon.svg', sound: true, min: G.MIN_PLAYERS, max: G.MAX_PLAYERS,
     settings: function () { return app.settings; }, saveSettings: function () { kit.set('settings', app.settings); },
     render: function () { render(); }, actions: function () { return actions; }, onHide: onHide
   });
@@ -25,9 +25,9 @@
 
   function viewHome() {
     return kit.corner() + '<div class="page center home">' + kit.logo(['Heads-Up', 'Guess']) +
-      '<p class="tagline">Phone on your forehead. Friends give the clues.</p><div class="home-actions">' +
-      '<button class="btn primary big block" data-action="setup">🙆 Play</button>' +
-      '<button class="btn block" data-action="howto">❓ How to play</button></div></div>';
+      '<p class="tagline">Phone on your forehead. Friends give the clues.</p>' + kit.facts(['2+ players', 'Tilt to answer', 'Works offline']) + '<div class="home-actions">' +
+      '<button class="btn primary big block" data-action="setup">' + ico('play') + ' Play</button>' +
+      '<button class="btn block" data-action="howto">' + ico('help') + ' How to play</button></div></div>';
   }
 
   function viewHowto() {
@@ -48,7 +48,7 @@
       kit.words(n) +
       '<div class="card stack">' + kit.toggle('named', '🏆 Keep score', 'Add names to take turns and get a winner. Off: just pass the phone round.') +
       (s.named ? kit.names() + '<div><h3>Rounds</h3>' + kit.chips('rounds', [[1, '1'], [2, '2'], [3, '3'], [5, '5']]) + '</div>' : '') + '</div>' +
-      '<div class="footer-bar"><button class="btn ok big" data-action="start"' + (n ? '' : ' disabled') + '>🚀 Start</button></div></div>';
+      '<div class="footer-bar"><button class="btn ok big" data-action="start"' + (n ? '' : ' disabled') + '>Start game</button></div></div>';
   }
 
   function turnLabel(g) {
@@ -75,7 +75,7 @@
       '<p class="hint">' + (g.best && n > g.best ? '🔥 Best turn so far!' : turnLabel(g)) + '</p></div>' +
       '<div class="card stack"><p class="hint">Something wrong? Tap a word to switch it.</p>' + list + '</div>' +
       '<div class="footer-bar"><button class="btn" data-action="quit">' + (g.players.length ? 'Quit' : 'Finish') + '</button>' +
-      '<button class="btn primary big" data-action="next">' + (G.isLastTurn(g) ? '🏁 Final scores' : 'Next player →') + '</button></div></div>';
+      '<button class="btn primary big" data-action="next">' + (G.isLastTurn(g) ? 'Final scores' : 'Next player →') + '</button></div></div>';
   }
 
   function viewOver(g) {
@@ -84,7 +84,7 @@
       esc(top.map(function (r) { return r.name; }).join(' & ')) + (top.length > 1 ? ' tie!' : ' wins!') + '</h1><p class="muted">Best single turn: ' + g.best + '</p></div>' +
       '<div class="score-list" style="width:100%;text-align:left">' + rows.map(function (r, i) {
         return '<div class="score-row" ' + kit.team(i) + '><span class="rk">' + (['🥇', '🥈', '🥉'][r.rank - 1] || r.rank) + '</span><span class="nm">' + esc(r.name) + '</span><span class="pts">' + r.score + '</span></div>';
-      }).join('') + '</div><button class="btn primary big block" data-action="again">🔁 Play again</button><button class="btn block" data-action="home">All done</button></div>';
+      }).join('') + '</div><button class="btn primary big block" data-action="again">' + ico('replay') + ' Play again</button><button class="btn block" data-action="home">All done</button></div>';
   }
 
   function render() {
@@ -166,11 +166,11 @@
     startTilt().then(function () {
       if (count !== mine) return;
       kit.wake(true);
-      kit.show('count', 'draw', stageHtml('<button class="icon-btn hu-x" data-action="cancelCount" aria-label="Cancel">✕</button><div class="hu-main"><p class="hu-tip">Phone on your forehead!</p><div class="hu-count" id="count">3</div></div>'));
+      kit.show('count', 'draw', stageHtml('<button class="icon-btn hu-x" data-action="cancelCount" aria-label="Cancel">' + ico('close') + '</button><div class="hu-main"><p class="hu-tip">Phone on your forehead!</p><div class="hu-count" id="count">3</div></div>'));
       mine.handle = setInterval(function () {
         mine.n--;
         if (mine.n === 2) lockRotation(); // fullscreen has had time to start
-        if (mine.n > 0) { $('#count').textContent = mine.n; Sound.play('click'); return; }
+        if (mine.n > 0) { $('#count').outerHTML = '<div class="hu-count" id="count">' + mine.n + '</div>'; Sound.play('click'); return; }
         clearInterval(mine.handle);
         count = null;
         startTurn();
@@ -194,10 +194,10 @@
     saveGame();
     turn = { deck: G.buildDeck(g.settings, app.recent), word: '', locked: false, paused: false, lastSec: -1, timer: null, flash: null };
     kit.show('play', 'draw', stageHtml(
-      '<div class="hu-top"><button class="icon-btn" data-action="pause" aria-label="Pause">⏸</button><div class="timer" id="timer" role="timer">' + U.fmtTime(g.settings.seconds) + '</div><div class="hu-score">✓ <b id="score">0</b></div></div>' +
+      '<div class="hu-top"><button class="icon-btn" data-action="pause" aria-label="Pause">' + ico('pause') + '</button><div class="timer" id="timer" role="timer">' + U.fmtTime(g.settings.seconds) + '</div><div class="hu-score">✓ <b id="score">0</b></div></div>' +
       '<div class="hu-main" id="main"><div class="hu-secret" id="word"></div></div>' +
-      '<div class="hu-buttons"><button class="btn" data-action="pass">⏭ Pass</button><button class="btn" data-action="correct">✓ Correct</button></div>' +
-      '<div class="pause-overlay hu-paused" id="paused" hidden>⏸ Paused<button class="btn primary big" data-action="resumeTurn">Continue</button><button class="btn" data-action="endTurn">End turn</button></div>'));
+      '<div class="hu-buttons"><button class="btn" data-action="pass">' + ico('skip') + ' Pass</button><button class="btn" data-action="correct">' + ico('check') + ' Correct</button></div>' +
+      '<div class="pause-overlay hu-paused" id="paused" hidden>Paused<button class="btn primary big" data-action="resumeTurn">Continue</button><button class="btn" data-action="endTurn">End turn</button></div>'));
     nextWord();
     turn.timer = Timer.create({ seconds: g.settings.seconds, onTick: tick, onEnd: function () { finishTurn(); } });
     turn.timer.start();

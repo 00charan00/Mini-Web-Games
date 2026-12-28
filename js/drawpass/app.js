@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  var $ = U.$, esc = U.esc, G = DrawPassGame;
+  var $ = U.$, esc = U.esc, G = DrawPassGame, ico = PartyIcons.get;
   var PALETTE = [
     ['#111111', 'Black'], ['#ffffff', 'White'], ['#e63946', 'Red'], ['#1d4ed8', 'Blue'], ['#16a34a', 'Green'],
     ['#facc15', 'Yellow'], ['#f97316', 'Orange'], ['#7c3aed', 'Purple'], ['#ec4899', 'Pink'], ['#8b5a2b', 'Brown']
@@ -15,7 +15,7 @@
   var board = null, timer = null, paused = false, lastSec = -1;
 
   var kit = PartyKit.create({
-    prefix: 'drawPass:', sound: false, min: G.MIN_PLAYERS, max: G.MAX_PLAYERS,
+    prefix: 'drawPass:', icon: 'assets/drawpass/icon.svg', sound: false, min: G.MIN_PLAYERS, max: G.MAX_PLAYERS,
     settings: function () { return app.settings; }, saveSettings: function () { kit.set('settings', app.settings); },
     render: function () { render(); }, actions: function () { return actions; }, onHide: function () { setPaused(true); }
   });
@@ -27,9 +27,9 @@
 
   function viewHome() {
     return kit.corner() + '<div class="page center home">' + kit.logo(['Draw &', 'Pass']) +
-      '<p class="tagline">Draw it, guess it, draw the guess. See what survives!</p><div class="home-actions">' +
-      '<button class="btn primary big block" data-action="setup">🖍️ Play</button>' +
-      '<button class="btn block" data-action="howto">❓ How to play</button></div></div>';
+      '<p class="tagline">Draw it, guess it, draw the guess. See what survives!</p>' + kit.facts(['3–12 players', 'No scores', 'Works offline']) + '<div class="home-actions">' +
+      '<button class="btn primary big block" data-action="setup">' + ico('play') + ' Play</button>' +
+      '<button class="btn block" data-action="howto">' + ico('help') + ' How to play</button></div></div>';
   }
 
   function viewHowto() {
@@ -48,7 +48,7 @@
       '<div class="card"><h3>Players</h3><p class="hint" style="margin-bottom:10px">' + G.MIN_PLAYERS + '–' + G.MAX_PLAYERS + ' players, in the order you’re sitting. Best with an even number, so the chain ends on a guess.</p>' + kit.names() + '</div>' +
       '<div class="card"><h3>Drawing time</h3>' + kit.chips('seconds', [[30, '30s'], [60, '60s'], [90, '90s'], [0, 'No limit']]) + '</div>' +
       kit.words(chk.active) +
-      '<div class="footer-bar"><button class="btn ok big" data-action="start"' + (chk.ok ? '' : ' disabled') + '>🚀 Start</button></div></div>';
+      '<div class="footer-bar"><button class="btn ok big" data-action="start"' + (chk.ok ? '' : ' disabled') + '>Start game</button></div></div>';
   }
 
   function viewPass(g) {
@@ -68,25 +68,25 @@
   }
 
   function viewDraw(g) {
-    var tools = [['pen', '✏️', 'Pencil'], ['eraser', '🧽', 'Eraser'], ['line', '╱', 'Line'], ['rect', '▭', 'Rectangle'], ['ellipse', '◯', 'Circle'], ['triangle', '△', 'Triangle']];
+    var tools = [['pen', 'Pencil'], ['eraser', 'Eraser'], ['line', 'Line'], ['rect', 'Rectangle'], ['ellipse', 'Circle'], ['triangle', 'Triangle']];
     var secs = g.settings.seconds;
     return '<div class="draw" id="draw" ' + kit.team(G.playerAt(g, step())) + '>' +
-      '<div class="draw-bar"><button class="icon-btn" data-action="quit" aria-label="Quit game">✕</button>' +
+      '<div class="draw-bar"><button class="icon-btn" data-action="quit" aria-label="Quit game">' + ico('close') + '</button>' +
       '<div class="who"><span>' + esc(G.nameAt(g, step())) + '</span><small>' + (step() ? 'Draw this guess' : 'Draw the secret word') + '</small></div>' +
-      (secs ? '<div class="timer" id="timer" role="timer">' + U.fmtTime(secs) + '</div><button class="icon-btn" data-action="pause" aria-label="Pause">⏸</button>' : '') +
-      (PartyFullscreen.supported ? '<button class="icon-btn" data-fs-toggle aria-label="Full screen">⛶</button>' : '') +
+      (secs ? '<div class="timer" id="timer" role="timer">' + U.fmtTime(secs) + '</div><button class="icon-btn" data-action="pause" aria-label="Pause">' + ico('pause') + '</button>' : '') +
+      (PartyFullscreen.supported ? '<button class="icon-btn" data-fs-toggle aria-label="Full screen">' + ico('expand') + '</button>' : '') +
       (secs ? '<div class="timer-track"><i id="trackFill"></i></div>' : '') + '</div>' +
       '<div class="hint-bar"><div class="dp-prompt">' + esc(G.prompt(g)) + '</div></div>' +
       '<div class="canvas-wrap"><canvas id="board" aria-label="Drawing board"></canvas>' +
-      '<div class="pause-overlay" id="paused" hidden>⏸ Paused<button class="btn primary big" data-action="resumeDraw">Continue</button></div></div>' +
+      '<div class="pause-overlay" id="paused" hidden>Paused<button class="btn primary big" data-action="resumeDraw">Continue</button></div></div>' +
       '<div class="draw-side"><div class="toolbar" id="toolbar"><div class="toolrow">' +
-      tools.map(function (t) { return '<button class="tool" data-action="tool" data-v="' + t[0] + '" aria-label="' + t[2] + '">' + t[1] + '</button>'; }).join('') +
-      '<button class="tool" data-action="undo" aria-label="Undo">↶</button><button class="tool" data-action="redo" aria-label="Redo">↷</button><button class="tool" data-action="clear" aria-label="Clear drawing">🗑️</button></div>' +
+      tools.map(function (t) { return '<button class="tool" data-action="tool" data-v="' + t[0] + '" aria-label="' + t[1] + '">' + ico(t[0]) + '</button>'; }).join('') +
+      '<button class="tool" data-action="undo" aria-label="Undo">' + ico('undo') + '</button><button class="tool" data-action="redo" aria-label="Redo">' + ico('redo') + '</button><button class="tool" data-action="clear" aria-label="Clear drawing">' + ico('trash') + '</button></div>' +
       '<div class="sizerow"><input type="range" id="sizeRange" min="1" max="40" value="' + app.brush + '" aria-label="Line thickness"><span class="size-preview"><span class="dot" id="sizeDot"></span></span></div>' +
       '<div class="toolrow colorrow">' + PALETTE.map(function (p) {
         return '<button class="color" style="background:' + p[0] + '" data-action="color" data-v="' + p[0] + '" aria-label="' + p[1] + '"></button>';
       }).join('') + '<input type="color" id="penColor" value="#111111" aria-label="Custom colour"></div></div>' +
-      '<div class="actions" style="grid-template-columns:1fr"><button class="btn ok" data-action="done">✅ Done</button></div></div></div>';
+      '<div class="actions" style="grid-template-columns:1fr"><button class="btn ok" data-action="done">' + ico('check') + ' Done</button></div></div></div>';
   }
 
   function picture(value, who) {
@@ -96,7 +96,7 @@
   function viewGuess(g) {
     return '<form class="page dp-guess" id="guessForm" autocomplete="off"><h2>What is this?</h2>' + picture(G.prompt(g), G.nameAt(g, step() - 1)) +
       '<input type="text" id="guess" maxlength="' + G.MAX_GUESS + '" placeholder="' + (G.prompt(g) ? 'Your guess' : 'Make something up!') + '" aria-label="Your guess" autocapitalize="sentences" enterkeyhint="done">' +
-      '<button class="btn ok big block" type="submit">✅ That’s my guess</button></form>';
+      '<button class="btn ok big block" type="submit">That’s my guess</button></form>';
   }
 
   function viewReveal(g) {

@@ -11,7 +11,7 @@
 (function () {
   'use strict';
 
-  var $ = U.$, esc = U.esc;
+  var $ = U.$, esc = U.esc, ico = PartyIcons.get;
 
   var PALETTE = [
     ['#111111', 'Black'], ['#ffffff', 'White'], ['#e63946', 'Red'], ['#1d4ed8', 'Blue'], ['#16a34a', 'Green'],
@@ -198,7 +198,7 @@
   /* ================================================================== view building blocks */
 
   function topbar(title, to) {
-    return '<div class="topbar"><button class="icon-btn" data-action="nav" data-to="' + to + '" aria-label="Back">←</button><h2>' + title + '</h2></div>';
+    return '<div class="topbar"><button class="icon-btn" data-action="nav" data-to="' + to + '" aria-label="Back">' + ico('back') + '</button><h2>' + title + '</h2></div>';
   }
 
   function chipRow(key, options, current) {
@@ -248,29 +248,26 @@
   /* ================================================================== views: menus */
 
   function viewHome() {
-    var cols = ['#ef476f', '#ff7a3d', '#f4b400', '#06b57f', '#118ab2', '#8e5cf5', '#ec4899', '#ef476f', '#118ab2', '#06b57f'];
-    var logo = 'Pictionary'.split('').map(function (c, i) { return '<span style="color:' + cols[i] + ';animation-delay:' + (-i * 0.25) + 's">' + c + '</span>'; }).join('');
+    var logo = 'Pictionary'.split('').map(function (c, i) { return '<span style="animation-delay:' + (-i * 0.25) + 's">' + c + '</span>'; }).join('');
     var resume = app.saved
-      ? '<button class="btn pink big block" data-action="resume">▶ Resume game <small style="font-weight:700">(' +
-        (isParty(app.saved) ? 'Party · ' : '') + 'Round ' + app.saved.turn.round + '/' + totalRounds(app.saved) + ')</small></button>' : '';
+      ? '<button class="btn pink big block" data-action="resume">' + ico('play') + '<span>Resume game<span class="sub">' +
+        (isParty(app.saved) ? 'Party · ' : '') + 'Round ' + app.saved.turn.round + '/' + totalRounds(app.saved) + '</span></span></button>' : '';
     var s = app.settings;
     return '<div class="corner">' +
-      '<button class="icon-btn' + (Sound.enabled ? ' on' : '') + '" data-action="toggleSound" aria-pressed="' + Sound.enabled + '" aria-label="Sound effects ' + (Sound.enabled ? 'on' : 'off') + '">' + (Sound.enabled ? '🔊' : '🔇') + '</button>' +
-      '<button class="icon-btn" data-action="toggleTheme" aria-label="Switch light or dark theme">' + (currentTheme() === 'dark' ? '☀️' : '🌙') + '</button></div>' +
+      '<button class="icon-btn' + (Sound.enabled ? ' on' : '') + '" data-action="toggleSound" aria-pressed="' + Sound.enabled + '" aria-label="Sound effects ' + (Sound.enabled ? 'on' : 'off') + '">' + ico(Sound.enabled ? 'sound' : 'mute') + '</button>' +
+      '<button class="icon-btn" data-action="toggleTheme" aria-label="Switch light or dark theme">' + ico(currentTheme() === 'dark' ? 'sun' : 'moon') + '</button></div>' +
       '<div class="page center home">' +
       '<h1 class="logo" aria-label="Pictionary">' + logo + '</h1>' +
       '<svg class="squiggle" viewBox="0 0 280 30" aria-hidden="true"><path d="M5 18c18-22 28 18 46 0s28 18 46 0 28 18 46 0 28 18 46 0 28 18 46 0" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>' +
       '<p class="tagline">Pass the phone. Draw it. Guess it!</p>' +
       '<div class="home-actions">' + resume +
-      '<button class="btn primary big block" data-action="quickPlay">⚡ Quick Play</button>' +
-      '<p class="hint" style="margin-top:-6px">Skip the names: keep your ' + s.playerCount + ' players and go straight to the game settings.</p>' +
-      '<button class="btn big block" data-action="play">🎨 New game</button>' +
-      '<button class="btn ok big block" data-action="nav" data-to="party">🎉 Party mode</button>' +
-      '<p class="hint" style="margin-top:-6px">No names or scores. Pass the phone and draw.</p>' +
+      '<button class="btn primary big block" data-action="quickPlay">' + ico('bolt') + '<span>Quick play<span class="sub">Keep your ' + s.playerCount + ' players</span></span></button>' +
+      '<div class="mode-list"><button class="mode-card" data-action="play"><span class="mi" aria-hidden="true">🎨</span><span><b>New game</b><small>Add names, keep score</small></span></button>' +
+      '<button class="mode-card" data-action="nav" data-to="party"><span class="mi" aria-hidden="true">🎉</span><span><b>Party mode</b><small>No names, no scores</small></span></button></div>' +
       '<div class="home-row">' +
-      '<button class="btn" data-action="openModes" data-from="home">🎮<small>Modes</small></button>' +
-      '<button class="btn" data-action="nav" data-to="howto">❓<small>How to play</small></button>' +
-      '<button class="btn" data-action="nav" data-to="settings">⚙️<small>Settings</small></button></div>' +
+      '<button class="btn" data-action="openModes" data-from="home">' + ico('modes') + '<small>Modes</small></button>' +
+      '<button class="btn" data-action="nav" data-to="howto">' + ico('help') + '<small>How to play</small></button>' +
+      '<button class="btn" data-action="nav" data-to="settings">' + ico('gear') + '<small>Settings</small></button></div>' +
       '</div></div>';
   }
 
@@ -278,15 +275,15 @@
     var s = app.settings, h = '';
     h += '<div class="page">' + topbar('Players', 'home');
     h += '<div class="card"><div class="row between"><div><h3>Number of players</h3><div class="hint">Everyone plays for themselves. Players take turns drawing in a random chain.</div></div>' +
-      '<div class="stepper"><button class="icon-btn" data-action="pcount" data-v="-1" aria-label="Fewer players">−</button><b>' + s.playerCount + '</b>' +
-      '<button class="icon-btn" data-action="pcount" data-v="1" aria-label="More players">+</button></div></div></div>';
+      '<div class="stepper"><button class="icon-btn" data-action="pcount" data-v="-1" aria-label="Fewer players">' + ico('minus') + '</button><b>' + s.playerCount + '</b>' +
+      '<button class="icon-btn" data-action="pcount" data-v="1" aria-label="More players">' + ico('plus') + '</button></div></div></div>';
     h += '<div class="card stack"><h3>Names</h3>';
     for (var i = 0; i < s.playerCount; i++) {
       var t = s.players[i];
-      h += '<label class="field team-card" ' + teamStyle(t) + ' style="padding:6px 10px 6px 12px">Player ' + (i + 1) +
-        '<input type="text" maxlength="20" value="' + esc(t.name) + '" data-bind="playerName" data-i="' + i + '"></label>';
+      h += '<label class="pl-row" ' + teamStyle(t) + '><span class="pl-dot" aria-hidden="true">' + (i + 1) + '</span>' +
+        '<input type="text" maxlength="20" aria-label="Player ' + (i + 1) + ' name" value="' + esc(t.name) + '" data-bind="playerName" data-i="' + i + '"></label>';
     }
-    h += '</div><div class="footer-bar"><button class="btn ok big" data-action="nav" data-to="setup">⚙️ Game settings →</button></div></div>';
+    h += '</div><div class="footer-bar"><button class="btn ok big" data-action="nav" data-to="setup">Game settings →</button></div></div>';
     return h;
   }
 
@@ -321,7 +318,7 @@
       '<div class="card stack"><div><h3>Rounds</h3><div class="hint" style="margin-bottom:6px">Pass the phone round. Everyone draws once per round.</div>' + presetPicker('partyRounds', 'rounds') + '</div>' +
       '<div><h3>Drawing time</h3>' + presetPicker('duration', 'seconds') + '</div></div>' +
       wordPicker(chk) +
-      '<div class="footer-bar"><button class="btn ok big"' + (chk.ok ? '' : ' disabled') + ' data-action="startParty">🎉 Start party</button></div></div>';
+      '<div class="footer-bar"><button class="btn ok big"' + (chk.ok ? '' : ' disabled') + ' data-action="startParty">Start party</button></div></div>';
   }
 
   function viewSetup() {
@@ -330,7 +327,7 @@
     var chk = WordSelector.check(s, app.custom);
     var h = '<div class="page">' + topbar('Game options', 'players');
 
-    h += '<div class="card"><div class="row between"><h3>Game rules</h3><button class="btn sm" data-action="openModes" data-from="setup">ℹ️ Details</button></div>' +
+    h += '<div class="card"><div class="row between"><h3>Game rules</h3><button class="btn sm" data-action="openModes" data-from="setup">Details</button></div>' +
       '<p class="hint" style="margin:6px 0">Individual play: one draws, everyone else guesses. Quick finders win points. The artist loses points only when nobody finds the word.</p>' +
       toggleRow('challenge', '🔥 Challenge add-on', s.challenge, 'Random drawing restrictions.') + '</div>';
 
@@ -369,7 +366,7 @@
     var rows = ruleRows(s).map(function (r) { return '<div class="row between" style="padding:6px 0;border-bottom:1px dashed var(--border)"><span class="muted">' + r[0] + '</span><b style="text-align:right">' + r[1] + '</b></div>'; }).join('');
     h += group('summary', '📋 Rules in effect', rows);
 
-    h += '<div class="footer-bar"><button class="btn" data-action="nav" data-to="players">Players</button><button class="btn ok big"' + (chk.ok ? '' : ' disabled') + ' data-action="startGame">🚀 Start game</button></div></div>';
+    h += '<div class="footer-bar"><button class="btn" data-action="nav" data-to="players">Players</button><button class="btn ok big"' + (chk.ok ? '' : ' disabled') + ' data-action="startGame">Start game</button></div></div>';
     return h;
   }
 
@@ -469,7 +466,7 @@
     opts.push('<option value="new">➕ New category…</option>');
     var list = app.custom.length ? app.custom.map(function (w) {
       return '<div class="word-item"><span class="w">' + esc(w.text) + '<br><small>' + esc(w.catName) + ' · ' + DIFF_LABEL[w.diff] + '</small></span>' +
-        '<button class="icon-btn" style="width:38px;height:38px" data-action="delWord" data-id="' + esc(w.id) + '" aria-label="Delete ' + esc(w.text) + '">✕</button></div>';
+        '<button class="icon-btn" style="width:38px;height:38px" data-action="delWord" data-id="' + esc(w.id) + '" aria-label="Delete ' + esc(w.text) + '">' + ico('close') + '</button></div>';
     }).join('') : '<p class="hint">No custom words yet.</p>';
     return '<div class="page">' + topbar('Custom words', 'settings') +
       '<div class="card stack"><h3>Add words</h3>' +
@@ -574,32 +571,32 @@
     }).join('');
     var st = g.settings;
     return '<div class="draw" ' + teamStyle(team) + '>' +
-      '<div class="draw-bar"><button class="icon-btn" data-action="quit" aria-label="Quit game">✕</button>' +
+      '<div class="draw-bar"><button class="icon-btn" data-action="quit" aria-label="Quit game">' + ico('close') + '</button>' +
       '<div class="who"><span>' + esc(team.name) + '</span><small>Round ' + t.round + '/' + totalRounds(g) + '</small></div>' +
       '<div class="timer" id="timer" role="timer" aria-live="off">' + U.fmtTime(g.settings.duration) + '</div>' +
-      (st.allowPause ? '<button class="icon-btn" id="pauseBtn" data-action="pause" aria-label="Pause (Space)">⏸</button>' : '') +
-      (PartyFullscreen.supported ? '<button class="icon-btn" data-fs-toggle aria-label="Full screen (F)" title="Full screen (F)">⛶</button>' : '') +
+      (st.allowPause ? '<button class="icon-btn" id="pauseBtn" data-action="pause" aria-label="Pause (Space)">' + ico('pause') + '</button>' : '') +
+      (PartyFullscreen.supported ? '<button class="icon-btn" data-fs-toggle aria-label="Full screen (F)" title="Full screen (F)">' + ico('expand') + '</button>' : '') +
       '<div class="timer-track" id="track"><i id="trackFill"></i></div></div>' +
       (c ? '<div class="challenge-pill">' + c.icon + ' ' + esc(c.text) + '</div>' : '') +
       '<div class="hint-bar"><div class="hint-word" id="hintWord" aria-label="Word hint"></div><small>' + hintCounts(t.word) + ' letters</small></div>' +
       '<div class="canvas-wrap"><canvas id="board" aria-label="Drawing board"></canvas>' +
-      (st.allowPause ? '<div class="pause-overlay" id="pauseOverlay" hidden>⏸ Paused<button class="btn primary big" data-action="pause">Resume</button></div>' : '') + '</div>' +
+      (st.allowPause ? '<div class="pause-overlay" id="pauseOverlay" hidden>Paused<button class="btn primary big" data-action="pause">Resume</button></div>' : '') + '</div>' +
       '<div class="draw-side"><div class="toolbar" id="toolbar"><div class="toolrow">' +
-      '<button class="tool" data-action="tool" data-v="pen" aria-label="Pencil">✏️</button>' +
-      (st.allowEraser ? '<button class="tool" data-action="tool" data-v="eraser" aria-label="Eraser">🧽</button>' : '') +
-      (st.allowShapes ? '<button class="tool" data-action="tool" data-v="line" aria-label="Line">╱</button>' +
-      '<button class="tool" data-action="tool" data-v="rect" aria-label="Rectangle">▭</button>' +
-      '<button class="tool" data-action="tool" data-v="ellipse" aria-label="Circle">◯</button>' +
-      '<button class="tool" data-action="tool" data-v="triangle" aria-label="Triangle">△</button>' : '') +
-      (st.allowUndo ? '<button class="tool" data-action="undo" aria-label="Undo">↶</button><button class="tool" data-action="redo" aria-label="Redo">↷</button>' : '') +
-      '<button class="tool" data-action="clear" aria-label="Clear canvas">🗑️</button></div>' +
+      '<button class="tool" data-action="tool" data-v="pen" aria-label="Pencil">' + ico('pen') + '</button>' +
+      (st.allowEraser ? '<button class="tool" data-action="tool" data-v="eraser" aria-label="Eraser">' + ico('eraser') + '</button>' : '') +
+      (st.allowShapes ? '<button class="tool" data-action="tool" data-v="line" aria-label="Line">' + ico('line') + '</button>' +
+      '<button class="tool" data-action="tool" data-v="rect" aria-label="Rectangle">' + ico('rect') + '</button>' +
+      '<button class="tool" data-action="tool" data-v="ellipse" aria-label="Circle">' + ico('ellipse') + '</button>' +
+      '<button class="tool" data-action="tool" data-v="triangle" aria-label="Triangle">' + ico('triangle') + '</button>' : '') +
+      (st.allowUndo ? '<button class="tool" data-action="undo" aria-label="Undo">' + ico('undo') + '</button><button class="tool" data-action="redo" aria-label="Redo">' + ico('redo') + '</button>' : '') +
+      '<button class="tool" data-action="clear" aria-label="Clear canvas">' + ico('trash') + '</button></div>' +
       '<div class="sizerow"><input type="range" id="sizeRange" min="' + SIZE_RANGE[0] + '" max="' + SIZE_RANGE[1] + '" value="' + app.brush + '" data-bind="penSize" aria-label="Line thickness">' +
       '<span class="size-preview"><span class="dot" id="sizeDot"></span></span></div>' +
       '<div class="toolrow colorrow">' + colors + '<input type="color" value="#111111" data-bind="penColor" aria-label="Custom colour"></div></div>' +
       (party
-        ? '<div class="actions" style="grid-template-columns:1fr"><button class="btn ok" data-action="done">✅ Done</button></div>'
-        : '<div class="actions" style="grid-template-columns:' + (st.allowSkip ? '2fr 1fr' : '1fr') + '"><button class="btn ok" data-action="found">✅ Someone got it!</button>' +
-          (st.allowSkip ? '<button class="btn" data-action="skip">⏭ Skip Word</button>' : '') + '</div>') +
+        ? '<div class="actions" style="grid-template-columns:1fr"><button class="btn ok" data-action="done">' + ico('check') + ' Done</button></div>'
+        : '<div class="actions" style="grid-template-columns:' + (st.allowSkip ? '2fr 1fr' : '1fr') + '"><button class="btn ok" data-action="found">' + ico('check') + ' Someone got it!</button>' +
+          (st.allowSkip ? '<button class="btn" data-action="skip">' + ico('skip') + ' Skip</button>' : '') + '</div>') +
       '</div></div>';
   }
 
@@ -608,7 +605,7 @@
     var p = Scoring.points(g.settings, t.remaining, t.difficulty);
     var btns = g.players.map(function (pl, i) {
       if (i === t.drawer) return '';
-      return '<button class="btn team-btn big block" ' + teamStyle(pl) + ' data-action="pickFinder" data-i="' + i + '">✅ ' + esc(pl.name) + '</button>';
+      return '<button class="btn team-btn big block" ' + teamStyle(pl) + ' data-action="pickFinder" data-i="' + i + '">' + esc(pl.name) + '</button>';
     }).join('');
     return '<div class="page center"><div class="card" style="width:100%;text-align:center">' +
       '<div class="big-emoji">🙋</div><h2>Who got it?</h2>' +
@@ -648,12 +645,12 @@
       '<div class="stat"><b>' + change + '</b><span>' + esc(drawer.name) + ' (artist)</span></div></div></div>' +
       '<div class="card"><h3>Scoreboard</h3>' + scoreRows(g.players, t.drawer, gains) + '</div>' +
       '<div class="footer-bar"><button class="btn ghost" data-action="quit">Quit</button>' +
-      '<button class="btn primary big" data-action="next">' + (last ? '🏆 Final results' : 'Next: ' + esc(nextP.name) + ' →') + '</button></div></div>';
+      '<button class="btn primary big" data-action="next">' + (last ? 'Final results' : 'Next: ' + esc(nextP.name) + ' →') + '</button></div></div>';
   }
 
   function viewScores() {
     var g = app.game;
-    return '<div class="page"><div class="topbar"><button class="icon-btn" data-action="hideScores" aria-label="Back">←</button><h2>Scoreboard</h2></div>' +
+    return '<div class="page"><div class="topbar"><button class="icon-btn" data-action="hideScores" aria-label="Back">' + ico('back') + '</button><h2>Scoreboard</h2></div>' +
       '<div class="card">' + scoreRows(g.players, g.phase === 'over' ? -1 : g.turn.drawer) + '</div>' +
       '<p class="hint" style="text-align:center">Round ' + g.turn.round + ' of ' + g.settings.rounds + '</p>' +
       '<div class="footer-bar"><button class="btn primary" data-action="hideScores">Back to game</button></div></div>';
@@ -663,9 +660,9 @@
     if (isParty(g)) {
       return '<div class="confetti" id="confetti" aria-hidden="true"></div><div class="page center">' +
         '<div class="trophy">🎉</div><h1>That’s a wrap!</h1>' +
-        '<p class="muted">' + (g.turnIndex + 1) + ' drawings in ' + g.round + (g.round === 1 ? ' round.' : ' rounds.') + '</p>' +
-        '<button class="btn primary big block" data-action="playAgain">🔁 Play again</button>' +
-        '<button class="btn ghost block" data-action="goHome">🏠 Return home</button></div>';
+        '<p class="muted">' + (g.turnIndex + 1) + (g.turnIndex ? ' drawings in ' : ' drawing in ') + g.round + (g.round === 1 ? ' round.' : ' rounds.') + '</p>' +
+        '<button class="btn primary big block" data-action="playAgain">' + ico('replay') + ' Play again</button>' +
+        '<button class="btn ghost block" data-action="goHome">Return home</button></div>';
     }
     var rank = Scoring.ranking(g.players);
     var winners = rank.filter(function (r) { return r.rank === 1; });
@@ -682,8 +679,8 @@
       '<div class="stat"><b>' + g.settings.rounds + '</b><span>Rounds played</span></div>' +
       '<div class="stat"><b>' + g.stats.played + '</b><span>Turns played</span></div></div>' +
       '</div>' +
-      '<div class="stack"><button class="btn primary big block" data-action="playAgain">🔁 Play again</button>' +
-      '<button class="btn ghost block" data-action="goHome">🏠 Return home</button></div></div>';
+      '<div class="stack"><button class="btn primary big block" data-action="playAgain">' + ico('replay') + ' Play again</button>' +
+      '<button class="btn ghost block" data-action="goHome">Return home</button></div></div>';
   }
 
   /* ================================================================== rendering */
@@ -862,7 +859,7 @@
     if (app.board) app.board.enable(!on);
     var o = $('#pauseOverlay'), b = $('#pauseBtn');
     if (o) o.hidden = !on;
-    if (b) { b.textContent = on ? '▶' : '⏸'; b.setAttribute('aria-label', on ? 'Resume (Space)' : 'Pause (Space)'); }
+    if (b) { b.innerHTML = ico(on ? 'play' : 'pause'); b.setAttribute('aria-label', on ? 'Resume (Space)' : 'Pause (Space)'); }
   }
 
   function endGameToHome() {

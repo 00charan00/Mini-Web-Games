@@ -7,19 +7,24 @@
   --surface: #ffffff;
   --surface2: #f6efe0;
   --text: #1f2340;
-  --muted: #6b6f8d;
+  --muted: #5f6382;
   --border: #e6dcc6;
   --primary: #6c4cf1;
   --primary-d: #4f34c9;
   --on-primary: #ffffff;
-  --accent: #ff5d8f;
-  --ok: #0fa573;
-  --danger: #e8505b;
+  --accent: #d9326b;
+  --on-accent: #ffffff;
+  --ok: #0a8259;
+  --on-ok: #ffffff;
+  --danger: #cf3341;
+  --on-danger: #ffffff;
   --warn: #f59f00;
   --shadow: 0 5px 0 rgba(31, 35, 64, .10), 0 14px 30px rgba(31, 35, 64, .10);
   --shadow-sm: 0 3px 0 rgba(31, 35, 64, .10);
   --doodle: rgba(108, 76, 241, .16);
   --overlay: rgba(31, 35, 64, .55);
+  /* logo letters */
+  --l1: #d9326b; --l2: #6c4cf1; --l3: #0f78b4; --l4: #0a8259; --l5: #c46200;
 }
 
 [data-theme="dark"] {
@@ -35,11 +40,21 @@
   --primary-d: #7c68f0;
   --on-primary: #14142e;
   --accent: #ff7aa5;
-  --ok: #2fd79d;
-  --danger: #ff6b76;
+  --on-accent: #33081a;
+  --ok: #36d69c;
+  --on-ok: #06281c;
+  --danger: #ff7b85;
+  --on-danger: #33060a;
   --warn: #ffc233;
   --shadow: 0 5px 0 rgba(0, 0, 0, .35), 0 14px 30px rgba(0, 0, 0, .3);
   --shadow-sm: 0 3px 0 rgba(0, 0, 0, .35);
   --doodle: rgba(154, 136, 255, .16);
   --overlay: rgba(5, 5, 20, .7);
+  --l1: #ff7aa5; --l2: #a998ff; --l3: #5cc4f5; --l4: #45dba6; --l5: #ffc94d;
 }
+
+/* Each game has its own main colour (body[data-game]); Pictionary keeps the purple above. */
+body[data-game="headsup"] { --primary: #0f6fae; --doodle: rgba(15, 111, 174, .16); --bg2: #d9efff; }
+body[data-game="drawpass"] { --primary: #0a7a56; --doodle: rgba(10, 122, 86, .16); --bg2: #d6f7e6; }
+[data-theme="dark"] body[data-game="headsup"] { --primary: #62c6f7; --on-primary: #06212f; --doodle: rgba(98, 198, 247, .15); --bg2: #123254; }
+[data-theme="dark"] body[data-game="drawpass"] { --primary: #45dba6; --on-primary: #06281c; --doodle: rgba(69, 219, 166, .14); --bg2: #0f3d37; }

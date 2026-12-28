@@ -9,6 +9,6 @@
   "background_color": "#14152b",
   "theme_color": "#14152b",
   "icons": [
-    { "src": "assets/pictionary/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    { "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ]
 }

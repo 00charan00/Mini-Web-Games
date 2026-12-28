@@ -53,12 +53,16 @@ It's built with plain HTML, CSS and JavaScript. There's no framework, no build s
 ├── headsup.html          Heads-Up Guess shell (screens rendered by js/headsup/app.js)
 ├── drawpass.html         Draw & Pass shell (screens rendered by js/drawpass/app.js)
 ├── css/
+│   ├── fonts.css         The two brand fonts, loaded by every page
+│   ├── hub.css           Hub styles
 │   ├── impostor/         style.css, animations.css, hub-link.css
 │   ├── pictionary/       themes.css, style.css, responsive.css, hub-link.css (also used by the two below)
 │   ├── headsup/          style.css
 │   └── drawpass/         style.css
 ├── js/
 │   ├── words.js          SHARED word bank: categories, difficulties, impostor hints
+│   ├── hub.js            Hub: player-count filter, "Surprise me", saved-data panel
+│   ├── icons.js          Line icons for controls (not used by Impostor Who?, which has its own)
 │   ├── party-kit.js      Menus, pickers, storage and dialogs for Heads-Up Guess and Draw & Pass
 │   ├── impostor/         storage.js, game.js, voting.js, app.js
 │   ├── headsup/          game.js, app.js
@@ -66,6 +70,8 @@ It's built with plain HTML, CSS and JavaScript. There's no framework, no build s
 │   └── pictionary/       utils.js, word-selector.js, storage.js, sound.js, timer.js,
 │                         canvas.js, scoring.js, game.js, app.js
 ├── assets/
+│   ├── icon.svg          Site icon (hub and installed app)
+│   ├── fonts/            Fredoka and Nunito with their licences (SIL OFL)
 │   ├── impostor/         icons/, sounds/ (empty: sounds are synthesized)
 │   └── pictionary/, headsup/, drawpass/   icon.svg
 ├── sw.js                 One service worker: offline cache for the hub and every game

@@ -51,11 +51,14 @@
   style.textContent =
     '.fs-btn{position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:6;width:42px;height:42px;padding:0;display:grid;place-items:center;border-radius:14px;cursor:pointer;color:#f5f3ff;background:rgba(20,21,43,.75);border:1px solid rgba(255,255,255,.3)}' +
     /* keep each page's own top-right controls clear of the button */
+    '[data-theme="light"] .fs-btn{color:#1f2340;background:#fff;border:2px solid #e6dcc6}' +
     'body[data-view="draw"] .fs-btn{display:none}' +
     '.topbar,.gamebar-row{padding-right:50px}' +
     '.corner:not(.icon-btn){right:calc(max(12px,env(safe-area-inset-right)) + 52px)}' +
     '.icon-btn.corner{right:66px}' +
-    'body>header{margin-top:36px}';
+    '@media (max-width:860px){.page:not(.center):not(:has(.topbar)):not(.dp-guess){padding-top:46px}}' +
+    /* wide screens: the page is a centred column, nowhere near the button */
+    '@media (min-width:860px){.topbar,.gamebar-row{padding-right:0}.icon-btn.corner{right:20px}}';
   doc.head.appendChild(style);
 
   var btn = doc.createElement('button');

@@ -3,11 +3,11 @@
 (function (global) {
   'use strict';
 
-  var doc = global.document, $ = U.$, esc = U.esc;
+  var doc = global.document, $ = U.$, esc = U.esc, ico = PartyIcons.get;
   var COLORS = ['#ef476f', '#118ab2', '#06b57f', '#f4b400', '#8e5cf5', '#ff7a3d', '#ec4899', '#1d4ed8', '#0f766e', '#b45309', '#64748b', '#be123c'];
 
   /**
-   * opts: prefix (storage), sound (on by default?), settings() → the live settings object, saveSettings(),
+   * opts: prefix (storage), icon (shown on the home screen), sound (on by default?), settings() → the live settings object, saveSettings(),
    * render(), actions() → the click handlers by name, min / max players, onHide() when the app goes to the background.
    */
   function create(opts) {
@@ -65,19 +65,19 @@
     function team(i) { return 'style="--team:' + color(i) + ';--on-team:' + U.onColor(color(i)) + '"'; }
 
     function logo(lines) {
-      var n = 0;
-      return '<h1 class="logo" aria-label="' + esc(lines.join(' ')) + '">' + lines.map(function (line) {
+      var n = 0; // the letter colours come from the stylesheet
+      return '<img class="home-icon" src="' + opts.icon + '" alt="" width="104" height="104"><h1 class="logo" aria-label="' + esc(lines.join(' ')) + '">' + lines.map(function (line) {
         return '<div>' + line.split('').map(function (c) {
-          return c === ' ' ? ' ' : '<span style="color:' + color(n++) + ';animation-delay:' + (-n * 0.25) + 's">' + esc(c) + '</span>';
+          return c === ' ' ? ' ' : '<span style="animation-delay:' + (-(n++) * 0.25) + 's">' + esc(c) + '</span>';
         }).join('') + '</div>';
       }).join('') + '</h1>';
     }
     function corner() {
-      return '<div class="corner"><button class="icon-btn' + (Sound.enabled ? ' on' : '') + '" data-action="kitSound" aria-pressed="' + Sound.enabled + '" aria-label="Sound effects">' + (Sound.enabled ? '🔊' : '🔇') + '</button>' +
-        '<button class="icon-btn" data-action="kitTheme" aria-label="Switch light or dark theme">' + (theme() === 'dark' ? '☀️' : '🌙') + '</button></div>';
+      return '<div class="corner"><button class="icon-btn' + (Sound.enabled ? ' on' : '') + '" data-action="kitSound" aria-pressed="' + Sound.enabled + '" aria-label="Sound effects">' + ico(Sound.enabled ? 'sound' : 'mute') + '</button>' +
+        '<button class="icon-btn" data-action="kitTheme" aria-label="Switch light or dark theme">' + ico(theme() === 'dark' ? 'sun' : 'moon') + '</button></div>';
     }
     function topbar(title) {
-      return '<div class="topbar"><button class="icon-btn" data-action="home" aria-label="Back">←</button><h2>' + esc(title) + '</h2></div>';
+      return '<div class="topbar"><button class="icon-btn" data-action="home" aria-label="Back">' + ico('back') + '</button><h2>' + esc(title) + '</h2></div>';
     }
     /** items: [[value, label], …] */
     function chips(key, items) {
@@ -93,9 +93,9 @@
     function names() {
       var list = opts.settings().names;
       return '<div class="stack">' + list.map(function (n, i) {
-        return '<div class="row"><input type="text" class="grow" maxlength="20" value="' + esc(n) + '" data-kit-name="' + i + '" aria-label="Player ' + (i + 1) + ' name" autocomplete="off">' +
-          '<button class="icon-btn" data-action="kitRemoveName" data-i="' + i + '" aria-label="Remove ' + esc(n || 'player') + '"' + (list.length <= opts.min ? ' disabled' : '') + '>✕</button></div>';
-      }).join('') + '<button class="btn" data-action="kitAddName"' + (list.length >= opts.max ? ' disabled' : '') + '>+ Add player</button></div>';
+        return '<div class="pl-row" ' + team(i) + '><span class="pl-dot" aria-hidden="true">' + (i + 1) + '</span><input type="text" maxlength="20" value="' + esc(n) + '" data-kit-name="' + i + '" aria-label="Player ' + (i + 1) + ' name" autocomplete="off">' +
+          '<button class="icon-btn" data-action="kitRemoveName" data-i="' + i + '" aria-label="Remove ' + esc(n || 'player') + '"' + (list.length <= opts.min ? ' disabled' : '') + '>' + ico('close') + '</button></div>';
+      }).join('') + '<button class="btn" data-action="kitAddName"' + (list.length >= opts.max ? ' disabled' : '') + '>' + ico('plus') + ' Add player</button></div>';
     }
     function words(count) {
       var sel = opts.settings().categories;
@@ -106,6 +106,9 @@
       return '<div class="card stack"><div><h3>Difficulty</h3>' + chips('difficulty', [['easy', '🟢 Easy'], ['medium', '🟡 Medium'], ['hard', '🔴 Hard'], ['mixed', '🎲 Mixed']]) + '</div>' +
         '<div><h3>Categories</h3><div class="chips">' + h + '</div><p class="hint' + (count ? '' : ' err') + '" style="margin-top:8px">' +
         (count ? count + ' words available' : 'No words match. Pick another difficulty or category.') + '</p></div></div>';
+    }
+    function facts(list) {
+      return '<ul class="facts">' + list.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>';
     }
     function steps(list) {
       return '<ol class="steps">' + list.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol>';
@@ -210,7 +213,7 @@
     return {
       get: get, set: set, remove: remove, toast: toast, confirm: confirm, modalOpen: function () { return !!modalOk; },
       closeModal: closeModal, color: color, team: team, logo: logo, corner: corner, topbar: topbar, chips: chips,
-      toggle: toggle, names: names, words: words, steps: steps, confetti: confetti, show: show, vibrate: vibrate, wake: wake
+      toggle: toggle, names: names, words: words, facts: facts, steps: steps, confetti: confetti, show: show, vibrate: vibrate, wake: wake
     };
   }
 

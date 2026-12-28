@@ -22,13 +22,15 @@
       document.documentElement.setAttribute('data-theme', t);
     })();
   </script>
+  <link rel="preload" href="assets/fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/pictionary/themes.css">
   <link rel="stylesheet" href="css/pictionary/style.css">
   <link rel="stylesheet" href="css/pictionary/responsive.css">
   <link rel="stylesheet" href="css/pictionary/hub-link.css">
   <link rel="stylesheet" href="css/headsup/style.css">
 </head>
-<body data-view="home">
+<body data-view="home" data-game="headsup">
   <div class="bg-doodles" aria-hidden="true">
     <svg class="d d1" viewBox="0 0 60 60"><path d="M30 4l7 17 18 2-14 12 5 18-16-10-16 10 5-18L5 23l18-2z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg>
     <svg class="d d2" viewBox="0 0 120 30"><path d="M3 15c10-16 15 16 25 0s15 16 25 0 15 16 25 0 15 16 25 0" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg>
@@ -39,7 +41,7 @@
     <svg class="d d7" viewBox="0 0 60 60"><rect x="9" y="9" width="42" height="42" rx="8" fill="none" stroke="currentColor" stroke-width="3.5"/></svg>
   </div>
 
-  <a class="hub-link" href="index.html">← All games</a>
+  <a class="hub-link" href="index.html"><span aria-hidden="true">←</span> All games</a>
   <main id="app">
     <section id="screen" class="screen" aria-live="polite"></section>
   </main>
@@ -51,6 +53,7 @@
 
   <script src="js/fullscreen.js"></script>
   <script src="js/update.js"></script>
+  <script src="js/icons.js"></script>
   <script src="js/pictionary/utils.js"></script>
   <script src="js/words.js"></script>
   <script src="js/pictionary/word-selector.js"></script>
